@@ -128,19 +128,25 @@ export default function FrameCollection({ frameTypeId, onBack }: FrameCollection
   const frameType = frameData.find(f => f.id === frameTypeId) || frameData[0];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white font-sans">
+    <div className="min-h-screen bg-[#060b18] text-white font-sans relative overflow-hidden">
+      {/* Ambient Glass Orbs */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute -top-32 left-1/4 w-96 h-96 bg-amber-500/15 rounded-full blur-[130px] animate-orb-float" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-teal-500/15 rounded-full blur-[130px] animate-orb-float" style={{ animationDelay: '-6s' }} />
+      </div>
+
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 px-6 py-4 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-slate-950/65 backdrop-blur-2xl saturate-150 border-b border-white/15 px-6 py-4 flex items-center justify-between shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
         <button
           onClick={onBack}
-          className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors text-sm font-bold group"
+          className="flex items-center gap-2 text-slate-300 hover:text-white transition-colors text-sm font-bold group cursor-pointer"
         >
-          <span className="w-8 h-8 rounded-xl bg-slate-800 group-hover:bg-slate-700 flex items-center justify-center transition-colors">
+          <span className="w-8 h-8 rounded-xl bg-white/10 group-hover:bg-white/20 border border-white/15 flex items-center justify-center transition-colors">
             <ArrowLeft className="w-4 h-4" />
           </span>
           Back
         </button>
-        <div className="flex items-center gap-2 text-[10px] font-black text-amber-400 uppercase tracking-widest">
+        <div className="flex items-center gap-2 text-[10px] font-black text-amber-400 uppercase tracking-widest bg-amber-500/10 border border-amber-400/25 px-3 py-1.5 rounded-full backdrop-blur-md">
           <Sparkles className="w-3.5 h-3.5" />
           Himabindhu Opticals
         </div>
@@ -189,7 +195,7 @@ export default function FrameCollection({ frameTypeId, onBack }: FrameCollection
                 visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 90, damping: 14 } }
               }}
               whileHover={{ y: -10, transition: { duration: 0.25 } }}
-              className="group bg-slate-900 border border-slate-800 hover:border-amber-500/60 rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 flex flex-col"
+              className="group glass-dark-card rounded-3xl overflow-hidden flex flex-col"
             >
               {/* Image */}
               <div className="relative bg-white aspect-4/3 overflow-hidden">

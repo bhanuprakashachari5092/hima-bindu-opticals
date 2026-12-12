@@ -19,9 +19,10 @@ import {
   Loader2,
   Lock,
   ArrowRight,
-  X
+  X,
+  Menu
 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 
 const frameCategories = [
   {
@@ -132,6 +133,62 @@ interface HomeProps {
 export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps) {
   const { isDemoMode, setDemoProfile } = useAuth();
   const [activeCategory, setActiveCategory] = useState(frameCategories[0]);
+
+  // Top Glass Menu Tab State
+  const navTabs = [
+    { id: 'hero-top', label: 'Home', icon: Eye },
+    { id: 'prescription-finder', label: 'Rx Finder', icon: Search },
+    { id: 'services', label: 'Services', icon: Activity },
+    { id: 'designer-frames', label: 'Frames', icon: Glasses },
+    { id: 'timings', label: 'Timings', icon: Clock },
+  ];
+  const [activeNavTab, setActiveNavTab] = useState<string>('hero-top');
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const manualScrollLockRef = React.useRef<number>(0);
+
+  React.useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      setIsScrolled(scrollY > 20);
+
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(docHeight > 0 ? Math.min(100, Math.max(0, (scrollY / docHeight) * 100)) : 0);
+
+      if (Date.now() < manualScrollLockRef.current) return;
+
+      // Update active tab based on scroll position
+      const sectionIds = ['timings', 'designer-frames', 'services', 'prescription-finder', 'hero-top'];
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= 160) {
+            setActiveNavTab(id);
+            break;
+          }
+        }
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleNavClick = (id: string) => {
+    manualScrollLockRef.current = Date.now() + 700;
+    setActiveNavTab(id);
+    setMobileNavOpen(false);
+    if (id === 'hero-top') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   // Clinic gallery state
   const [currentGalleryIdx, setCurrentGalleryIdx] = useState(0);
@@ -442,48 +499,166 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
 
   return (
     <div 
-      className="min-h-screen bg-slate-50 font-sans text-slate-900 select-text"
+      className="min-h-screen bg-transparent font-sans text-slate-900 select-text relative overflow-x-hidden"
     >
-      {/* Top Header Navigation */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 py-3 md:px-8 md:py-5 flex items-center justify-between transition-all duration-300">
-        <div className="flex items-center gap-4.5">
-          <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-lg shadow-slate-900/15 transform hover:scale-105 transition-transform flex items-center justify-center bg-linear-to-br from-slate-900 to-slate-950 border border-slate-800 p-1.5">
-            <img src="/hima-logo.png" alt="Himabindhu Eye Testing Logo" className="w-full h-full object-contain scale-[1.3] pointer-events-none select-none drop-shadow-[0_0_8px_rgba(255,255,255,0.3)]" />
+      {/* Ambient Glassmorphism Background Mesh */}
+      <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
+        <div className="absolute -top-32 -left-24 w-120 h-120 rounded-full bg-teal-500/7 blur-[140px] animate-orb-float" />
+        <div className="absolute bottom-1/4 -right-24 w-104 h-104 rounded-full bg-slate-400/10 blur-[140px] animate-orb-float" style={{ animationDelay: '-6s' }} />
+      </div>
+
+      {/* Floating Luxury Glassmorphism Top Menu Bar */}
+      <header className="fixed top-0 left-0 right-0 z-50 pt-2.5 sm:pt-3.5 px-3 sm:px-6 pointer-events-none">
+        <div
+          className={`pointer-events-auto max-w-7xl mx-auto rounded-2xl px-3.5 py-2 md:px-5 md:py-2.5 relative overflow-hidden transition-all duration-500 border ${
+            isScrolled
+              ? 'bg-slate-950/82 backdrop-blur-2xl saturate-180 border-white/20 shadow-[0_18px_50px_rgba(2,6,23,0.45),inset_0_1px_0_rgba(255,255,255,0.22)]'
+              : 'bg-slate-950/70 backdrop-blur-2xl saturate-180 border-white/15 shadow-[0_10px_35px_rgba(2,6,23,0.32),inset_0_1px_0_rgba(255,255,255,0.16)]'
+          }`}
+        >
+          {/* Subtle Top Specular Sheen */}
+          <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-white/35 to-transparent pointer-events-none" />
+
+          <div className="flex items-center justify-between gap-3 relative z-10">
+            {/* Brand Logo */}
+            <button
+              type="button"
+              onClick={() => handleNavClick('hero-top')}
+              className="flex items-center gap-3 text-left cursor-pointer group shrink-0"
+            >
+              <div className="relative">
+                <div className="absolute -inset-0.5 bg-linear-to-r from-amber-400/40 to-teal-400/40 rounded-xl blur-sm opacity-60 group-hover:opacity-100 transition-opacity" />
+                <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden flex items-center justify-center bg-slate-900/90 border border-white/20 p-1 shadow-inner">
+                  <img src="/hima-logo.png" alt="Himabindhu Eye Testing Logo" className="w-full h-full object-contain scale-[1.25] pointer-events-none select-none drop-shadow-[0_0_8px_rgba(255,255,255,0.35)]" />
+                </div>
+              </div>
+              <div className="space-y-0.5">
+                <h1 className="text-sm sm:text-lg md:text-xl font-black text-transparent bg-clip-text bg-linear-to-r from-white via-slate-100 to-amber-200 font-serif leading-none tracking-[0.16em] select-none">
+                  HIMABINDHU
+                </h1>
+                <p className="text-[8px] sm:text-[9.5px] font-extrabold text-amber-400/90 tracking-[0.22em] uppercase block leading-none">
+                  Eye Testing & Opticals
+                </p>
+              </div>
+            </button>
+
+            {/* Center Segmented Glass Menu Tabs (Desktop) */}
+            <nav
+              aria-label="Primary Navigation"
+              className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-white/6 backdrop-blur-xl border border-white/12 shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)]"
+            >
+              {navTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeNavTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => handleNavClick(tab.id)}
+                    className={`relative px-4 py-1.5 rounded-full text-xs font-bold tracking-wide transition-colors duration-200 flex items-center gap-1.5 cursor-pointer ${
+                      isActive
+                        ? 'text-white'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="homeActiveNavPill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-white/16 border border-white/25 shadow-[0_4px_14px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.28)]"
+                      />
+                    )}
+                    <Icon className={`w-3.5 h-3.5 relative z-10 transition-colors ${isActive ? 'text-amber-300' : 'text-slate-400'}`} />
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Right Actions: Live Clinic Status + Staff Portal + Mobile Menu Toggle */}
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleNavClick('timings')}
+                title="View Clinic Timings & Status"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/8 hover:bg-white/14 border border-white/12 text-[10px] font-extrabold uppercase tracking-wider text-slate-200 transition cursor-pointer"
+              >
+                <span className={`w-2 h-2 rounded-full ${
+                  activeDisplayStatus === 'open'
+                    ? 'bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]'
+                    : activeDisplayStatus === 'half-day'
+                    ? 'bg-amber-400'
+                    : 'bg-rose-400'
+                }`} />
+                <span>{activeDisplayStatus === 'open' ? 'Open' : activeDisplayStatus === 'half-day' ? 'Half Day' : 'Closed'}</span>
+              </button>
+
+              <button 
+                onClick={onNavigateToLogin}
+                className="px-3.5 py-2 sm:px-4.5 sm:py-2 bg-white hover:bg-slate-100 text-slate-950 rounded-xl text-xs font-extrabold tracking-wide hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 flex items-center gap-1.5 shadow-[0_4px_18px_rgba(255,255,255,0.18)] border border-white cursor-pointer"
+              >
+                <Lock className="w-3.5 h-3.5 text-teal-700" />
+                <span>Staff Portal</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen((prev) => !prev)}
+                aria-label="Toggle Menu"
+                className="lg:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white shadow-sm transition cursor-pointer"
+              >
+                {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+            </div>
           </div>
-          <div className="space-y-1">
-            <h1 
-              className="text-xl md:text-2xl font-black text-slate-900 font-serif leading-none tracking-[0.18em] transition-all hover:scale-[1.02] duration-300 select-none"
-              style={{
-                textShadow: '0 0 8px rgba(245, 158, 11, 0.2)',
-                animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'
-              }}
-            >
-              HIMABINDHU
-            </h1>
-            <p 
-              className="text-[9px] md:text-[10px] font-black text-amber-600 tracking-[0.25em] uppercase block leading-none"
-              style={{
-                textShadow: '0 0 6px rgba(245, 158, 11, 0.15)'
-              }}
-            >
-              Eye Testing & Opticals
-            </p>
+
+          {/* Smooth Scroll Progress Hairline */}
+          <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/5 pointer-events-none">
+            <div
+              className="h-full bg-linear-to-r from-teal-400 to-teal-200 transition-[width] duration-200 ease-out"
+              style={{ width: `${scrollProgress}%` }}
+            />
           </div>
         </div>
-        <div className="flex items-center gap-5 md:gap-7">
-          <a href="#prescription-finder" className="text-sm font-bold text-slate-700 hover:text-slate-900 px-3 py-2 rounded-xl transition hidden sm:inline-block hover:bg-slate-50">Prescription Finder</a>
-          <a href="#services" className="text-sm font-bold text-slate-700 hover:text-slate-900 px-3 py-2 rounded-xl transition hidden sm:inline-block hover:bg-slate-50">Clinic Services</a>
-          <button 
-            onClick={onNavigateToLogin}
-            className="px-5 py-2.5 bg-linear-to-r from-slate-900 to-amber-700 text-white rounded-xl text-xs md:text-sm font-extrabold hover:from-slate-950 hover:to-amber-800 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2 shadow-sm"
-          >
-            <Lock className="w-4 h-4" />
-            Staff Portal
-          </button>
-        </div>
+
+        {/* Mobile Frosted Glass Dropdown Menu */}
+        <AnimatePresence>
+          {mobileNavOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.98 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="pointer-events-auto lg:hidden max-w-7xl mx-auto mt-2 rounded-2xl bg-slate-950/88 backdrop-blur-2xl saturate-180 border border-white/15 shadow-[0_20px_50px_rgba(2,6,23,0.55),inset_0_1px_0_rgba(255,255,255,0.16)] p-2.5 space-y-1"
+            >
+              {navTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeNavTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => handleNavClick(tab.id)}
+                    className={`w-full px-4 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-white/15 border border-white/25 text-white shadow-md'
+                        : 'text-slate-300 hover:bg-white/8 hover:text-white border border-transparent'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className={`w-4 h-4 ${isActive ? 'text-amber-300' : 'text-slate-400'}`} />
+                      {tab.label}
+                    </span>
+                    <ArrowRight className={`w-3.5 h-3.5 ${isActive ? 'text-amber-300' : 'text-slate-500'}`} />
+                  </button>
+                );
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
-      <section className="relative overflow-hidden text-white py-14 px-4 sm:py-28 sm:px-6 border-b border-teal-950">
+      <section id="hero-top" className="relative overflow-hidden text-white pt-24 pb-16 px-4 sm:pt-32 sm:pb-28 sm:px-6 border-b border-teal-950">
         {/* Background Video with image fallback poster */}
         <video
           autoPlay
@@ -534,19 +709,19 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
               </a>
               <a 
                 href="#services" 
-                className="px-6 py-3 bg-white/10 hover:bg-white/15 border border-white/20 text-white rounded-xl text-xs md:text-sm font-extrabold transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="px-6 py-3 bg-white/12 hover:bg-white/20 backdrop-blur-xl border border-white/25 text-white rounded-xl text-xs md:text-sm font-extrabold transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg"
               >
                 Our Services
               </a>
             </div>
           </motion.div>
 
-          {/* Right Column: Clean Professional Telugu Typography */}
+          {/* Right Column: Clean Professional Telugu Typography in Frosted Glass */}
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: "easeOut", delay: 0.4 }}
-            className="lg:col-span-5 flex flex-col justify-center text-center space-y-4 font-telugu"
+            className="lg:col-span-5 flex flex-col justify-center text-center space-y-4 font-telugu glass-dark p-6 sm:p-8 rounded-3xl"
           >
             <h3 
               className="text-4xl sm:text-5xl md:text-7xl font-black leading-none tracking-wider select-none bg-linear-to-r from-white via-amber-100 to-amber-400 bg-clip-text text-transparent filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
@@ -576,41 +751,41 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
 
       {/* Features/Stats Section */}
       <section className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 px-6 -mt-10 relative z-20">
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-md flex items-start gap-4">
-          <div className="p-3 bg-amber-50/20 rounded-xl text-teal-800 shrink-0">
+        <div className="glass-card-strong p-6 rounded-2xl flex items-start gap-4 hover:-translate-y-1 transition-transform duration-300">
+          <div className="p-3 bg-teal-500/12 border border-teal-500/25 rounded-xl text-teal-800 shrink-0 backdrop-blur-md">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
             <h4 className="font-extrabold text-slate-900 text-sm">Certified Diagnostics</h4>
-            <p className="text-slate-555 text-xs mt-1 leading-relaxed">Administered by experienced Optometrist M. Nagaraja Achari (DOA, Reg No. 73/001412).</p>
+            <p className="text-slate-600 text-xs mt-1 leading-relaxed">Administered by experienced Optometrist M. Nagaraja Achari (DOA, Reg No. 73/001412).</p>
           </div>
         </div>
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-md flex items-start gap-4">
-          <div className="p-3 bg-amber-50/25 rounded-xl text-slate-800 shrink-0">
+        <div className="glass-card-strong p-6 rounded-2xl flex items-start gap-4 hover:-translate-y-1 transition-transform duration-300">
+          <div className="p-3 bg-amber-500/12 border border-amber-500/25 rounded-xl text-amber-800 shrink-0 backdrop-blur-md">
             <Glasses className="w-6 h-6" />
           </div>
           <div>
             <h4 className="font-extrabold text-slate-900 text-sm">Designer Gallery</h4>
-            <p className="text-slate-555 text-xs mt-1 leading-relaxed">Wide range of branded lenses, designer frames, progressive lenses, and quality contact lenses.</p>
+            <p className="text-slate-600 text-xs mt-1 leading-relaxed">Wide range of branded lenses, designer frames, progressive lenses, and quality contact lenses.</p>
           </div>
         </div>
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-md flex items-start gap-4">
-          <div className="p-3 bg-emerald-50 rounded-xl text-emerald-800 shrink-0">
+        <div className="glass-card-strong p-6 rounded-2xl flex items-start gap-4 hover:-translate-y-1 transition-transform duration-300">
+          <div className="p-3 bg-emerald-500/12 border border-emerald-500/25 rounded-xl text-emerald-800 shrink-0 backdrop-blur-md">
             <Activity className="w-6 h-6" />
           </div>
           <div>
             <h4 className="font-extrabold text-slate-900 text-sm">Computerised Precision</h4>
-            <p className="text-slate-555 text-xs mt-1 leading-relaxed">Advanced automated refraction testing to ensure absolutely accurate power descriptions.</p>
+            <p className="text-slate-600 text-xs mt-1 leading-relaxed">Advanced automated refraction testing to ensure absolutely accurate power descriptions.</p>
           </div>
         </div>
       </section>
 
       {/* Interactive Prescription Finder Section */}
-      <section id="prescription-finder" className="max-w-3xl mx-auto py-10 px-4 sm:py-20 sm:px-6">
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
-          <div className="p-6 bg-slate-900 text-white flex items-center justify-between border-b border-slate-950">
+      <section id="prescription-finder" className="scroll-mt-24 max-w-3xl mx-auto py-10 px-4 sm:py-20 sm:px-6">
+        <div className="glass-card-strong rounded-3xl overflow-hidden">
+          <div className="p-6 bg-slate-950/85 backdrop-blur-xl text-white flex items-center justify-between border-b border-white/15">
             <div className="flex items-center gap-3">
-              <FileText className="w-5 h-5 text-amber-200" />
+              <FileText className="w-5 h-5 text-amber-300" />
               <h3 className="font-extrabold text-sm uppercase tracking-wider">Patient Rx Finder Portal</h3>
             </div>
           </div>
@@ -631,7 +806,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Patient ID or Mobile Number..."
-                  className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-blue-900 transition"
+                  className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none transition"
                 />
               </div>
               <button 
@@ -713,8 +888,8 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
             )}
 
             {selectedRx && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-fade-in overflow-hidden">
-                <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden transition-all transform scale-100">
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-3 sm:p-4 animate-fade-in overflow-hidden">
+                <div className="glass-card-strong rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden transition-all transform scale-100">
                   
                   {/* Modal Header */}
                   <div className="bg-slate-900 text-white p-4 sm:p-5 flex items-center justify-between border-b border-slate-950 shrink-0">
@@ -785,17 +960,17 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
       </section>
 
       {/* Chief Optometrist & Clinical Director Profile Section */}
-      <section className="bg-slate-50 py-10 px-4 sm:py-20 sm:px-6 border-t border-slate-150">
+      <section className="bg-transparent py-10 px-4 sm:py-20 sm:px-6 border-t border-white/50">
         <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
           {/* Left Column: Bio Photo */}
           <div className="md:col-span-5 flex justify-center">
-            <div className="w-full max-w-sm aspect-4/3 sm:aspect-square md:h-100 overflow-hidden relative rounded-3xl shadow-xl shadow-slate-200 border-2 border-white bg-slate-100">
+            <div className="w-full max-w-sm aspect-4/3 sm:aspect-square md:h-100 overflow-hidden relative rounded-3xl shadow-2xl border-4 border-white/80 bg-white/40 backdrop-blur-xl p-1.5">
               {/* Doctor Bio Photo (div with background image to prevent browser-injected Google Lens/Edit buttons) */}
               <div
                 style={{ backgroundImage: 'url("/doctor_1.jpg")' }}
                 role="img"
                 aria-label="M. Nagaraja Achari (Chief Optometrist)"
-                className="w-full h-full bg-cover bg-center animate-fade-in pointer-events-none select-none"
+                className="w-full h-full bg-cover bg-center rounded-2xl animate-fade-in pointer-events-none select-none"
               />
             </div>
           </div>
@@ -803,24 +978,24 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
           {/* Right Column: Bio Details */}
           <div className="md:col-span-7 space-y-6">
             <div className="space-y-2">
-              <span className="px-3 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-full text-[10px] font-black uppercase tracking-widest inline-block select-none">
+              <span className="px-3.5 py-1 bg-amber-500/15 text-amber-900 border border-amber-400/40 backdrop-blur-md rounded-full text-[10px] font-black uppercase tracking-widest inline-block select-none">
                 Chief Optometrist & Director
               </span>
               <h3 className="text-3xl md:text-4xl font-black text-slate-900 font-serif leading-tight">
                 M. Nagaraja Achari
               </h3>
-              <p className="text-base md:text-lg text-amber-600 font-bold tracking-wide">
+              <p className="text-base md:text-lg text-amber-700 font-bold tracking-wide">
                 DOA, Ophthalmic Optom
               </p>
             </div>
             
-            <p className="text-slate-650 text-xs md:text-sm leading-relaxed font-semibold">
+            <p className="text-slate-600 text-xs md:text-sm leading-relaxed font-semibold">
               Himabindhu Eye Testing & Opticals offers high-precision diagnostic services under the expert care of M. Nagaraja Achari. Combining advanced computerized eye exam technology with decades of clinical experience, we assure absolutely precise prescriptions and the perfect lens styling for your eyes.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <div className="flex items-center gap-3 p-3 bg-white rounded-2xl border border-slate-150 shadow-sm">
-                <div className="p-2 bg-amber-50 rounded-xl text-amber-700">
+              <div className="flex items-center gap-3 p-3.5 glass-card rounded-2xl">
+                <div className="p-2 bg-amber-500/15 border border-amber-400/30 rounded-xl text-amber-800">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
@@ -829,8 +1004,8 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3 bg-white rounded-2xl border border-slate-150 shadow-sm">
-                <div className="p-2 bg-amber-50 rounded-xl text-amber-700">
+              <div className="flex items-center gap-3 p-3.5 glass-card rounded-2xl">
+                <div className="p-2 bg-amber-500/15 border border-amber-400/30 rounded-xl text-amber-800">
                   <Eye className="w-5 h-5" />
                 </div>
                 <div>
@@ -844,39 +1019,39 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
       </section>
 
       {/* Services Section */}
-      <section id="services" className="bg-white py-10 px-4 sm:py-16 sm:px-6 border-t border-b border-slate-150">
+      <section id="services" className="scroll-mt-24 bg-white/35 backdrop-blur-xl py-10 px-4 sm:py-16 sm:px-6 border-t border-b border-white/60">
         <div className="max-w-5xl mx-auto space-y-12">
           <div className="text-center space-y-2">
             <h3 className="text-2xl font-black text-slate-900 uppercase font-serif">Our Optical Clinic Services</h3>
-            <p className="text-slate-500 text-xs max-w-md mx-auto">Providing quality clinical eye diagnostics and premium spectacles crafting.</p>
+            <p className="text-slate-600 text-xs max-w-md mx-auto">Providing quality clinical eye diagnostics and premium spectacles crafting.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="group relative p-6 bg-white border border-slate-200 rounded-2xl hover:-translate-y-2 hover:scale-[1.02] hover:shadow-xl hover:shadow-amber-500/5 hover:border-amber-400 hover:bg-amber-50/5 transition-all duration-300 ease-out overflow-hidden cursor-pointer">
+            <div className="group relative p-6 glass-card rounded-2xl hover:border-amber-400/70 overflow-hidden cursor-pointer">
               <div className="absolute top-0 left-0 w-0 h-1 bg-linear-to-r from-amber-500 to-amber-300 group-hover:w-full transition-all duration-350 ease-out" />
               <h5 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider mb-2 group-hover:text-amber-700 transition-colors duration-250">Computerized Eye Testing</h5>
-              <p className="text-slate-550 text-xs leading-normal">Advanced computerized eye testing for accurate vision assessment and prescription.</p>
+              <p className="text-slate-600 text-xs leading-normal">Advanced computerized eye testing for accurate vision assessment and prescription.</p>
             </div>
-            <div className="group relative p-6 bg-white border border-slate-200 rounded-2xl hover:-translate-y-2 hover:scale-[1.02] hover:shadow-xl hover:shadow-amber-500/5 hover:border-amber-400 hover:bg-amber-50/5 transition-all duration-300 ease-out overflow-hidden cursor-pointer">
+            <div className="group relative p-6 glass-card rounded-2xl hover:border-amber-400/70 overflow-hidden cursor-pointer">
               <div className="absolute top-0 left-0 w-0 h-1 bg-linear-to-r from-amber-500 to-amber-300 group-hover:w-full transition-all duration-350 ease-out" />
               <h5 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider mb-2 group-hover:text-amber-700 transition-colors duration-250">Comprehensive Eye Examination</h5>
-              <p className="text-slate-550 text-xs leading-normal">Professional eye examinations to detect vision problems and maintain healthy eyesight.</p>
+              <p className="text-slate-600 text-xs leading-normal">Professional eye examinations to detect vision problems and maintain healthy eyesight.</p>
             </div>
-            <div className="group relative p-6 bg-white border border-slate-200 rounded-2xl hover:-translate-y-2 hover:scale-[1.02] hover:shadow-xl hover:shadow-amber-500/5 hover:border-amber-400 hover:bg-amber-50/5 transition-all duration-300 ease-out overflow-hidden cursor-pointer">
+            <div className="group relative p-6 glass-card rounded-2xl hover:border-amber-400/70 overflow-hidden cursor-pointer">
               <div className="absolute top-0 left-0 w-0 h-1 bg-linear-to-r from-amber-500 to-amber-300 group-hover:w-full transition-all duration-350 ease-out" />
               <h5 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider mb-2 group-hover:text-amber-700 transition-colors duration-250">Spectacles & Frames</h5>
-              <p className="text-slate-555 text-xs leading-normal">Premium spectacle frames and high-quality prescription lenses for all age groups.</p>
+              <p className="text-slate-600 text-xs leading-normal">Premium spectacle frames and high-quality prescription lenses for all age groups.</p>
             </div>
-            <div className="group relative p-6 bg-white border border-slate-200 rounded-2xl hover:-translate-y-2 hover:scale-[1.02] hover:shadow-xl hover:shadow-amber-500/5 hover:border-amber-400 hover:bg-amber-50/5 transition-all duration-300 ease-out overflow-hidden cursor-pointer">
+            <div className="group relative p-6 glass-card rounded-2xl hover:border-amber-400/70 overflow-hidden cursor-pointer">
               <div className="absolute top-0 left-0 w-0 h-1 bg-linear-to-r from-amber-500 to-amber-300 group-hover:w-full transition-all duration-350 ease-out" />
               <h5 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider mb-2 group-hover:text-amber-700 transition-colors duration-250">Contact Lenses</h5>
-              <p className="text-slate-550 text-xs leading-normal">Comfortable and reliable contact lens solutions with expert guidance.</p>
+              <p className="text-slate-600 text-xs leading-normal">Comfortable and reliable contact lens solutions with expert guidance.</p>
             </div>
           </div>
         </div>
       </section>
 
       {/* Clinic Showcase & Luxury Gallery */}
-      <section className="bg-slate-50 py-10 px-4 sm:py-20 sm:px-6 border-b border-slate-150">
+      <section className="bg-transparent py-10 px-4 sm:py-20 sm:px-6 border-b border-white/50">
         <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-12">
           {/* Left Column: Natural luxury description */}
           <div className="lg:col-span-6 space-y-6">
@@ -1000,10 +1175,10 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
       </section>
 
       {/* Luxury Frame Styles Showcase */}
-      <section id="designer-frames" className="bg-slate-950 text-white py-12 px-4 sm:py-24 sm:px-6 relative overflow-hidden">
+      <section id="designer-frames" className="scroll-mt-24 bg-[#060b18] text-white py-12 px-4 sm:py-24 sm:px-6 relative overflow-hidden">
         {/* Ambient glow */}
-        <div className="absolute top-0 left-0 w-125 h-125 bg-amber-600/5 rounded-full filter blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-100 h-100 bg-slate-700/20 rounded-full filter blur-3xl pointer-events-none" />
+        <div className="absolute top-0 left-0 w-125 h-125 bg-amber-500/12 rounded-full filter blur-[130px] pointer-events-none animate-orb-float" />
+        <div className="absolute bottom-0 right-0 w-100 h-100 bg-teal-500/12 rounded-full filter blur-[130px] pointer-events-none animate-orb-float" style={{ animationDelay: '-5s' }} />
 
         <div className="max-w-7xl mx-auto space-y-14 relative z-10">
           {/* Header */}
@@ -1052,7 +1227,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
                 }}
                 whileHover={{ y: -10, scale: 1.02, transition: { duration: 0.25 } }}
                 onClick={() => onSelectFrameType(frame.id)}
-                className="group relative rounded-3xl overflow-hidden border border-slate-800 hover:border-amber-500/60 transition-all duration-400 shadow-2xl cursor-pointer bg-slate-900"
+                className="group relative rounded-3xl overflow-hidden glass-dark-card cursor-pointer"
               >
                 {/* Single image — full bleed tall card */}
                 <div className="relative aspect-3/4 w-full overflow-hidden bg-white rounded-2xl">
@@ -1110,7 +1285,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
       </section>
 
       {/* Contact & Hours Section */}
-      <section id="timings" className="max-w-5xl mx-auto py-10 px-4 sm:py-16 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 items-center">
+      <section id="timings" className="scroll-mt-24 max-w-5xl mx-auto py-10 px-4 sm:py-16 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 items-center">
         <div className="space-y-6">
           <h3 className="text-2xl font-black text-slate-900 uppercase font-serif">Consulting Schedule</h3>
           
@@ -1161,24 +1336,24 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-150">
+            <div className="flex items-center gap-3 p-3.5 glass-card rounded-xl">
               <Clock className="w-5 h-5 text-amber-700" />
               <div className="text-xs">
                 <p className="font-bold text-slate-800">Morning Session</p>
-                <p className="text-slate-550 font-semibold">{morningHours}</p>
+                <p className="text-slate-600 font-semibold">{morningHours}</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-150">
+            <div className="flex items-center gap-3 p-3.5 glass-card rounded-xl">
               <Clock className="w-5 h-5 text-amber-700" />
               <div className="text-xs">
                 <p className="font-bold text-slate-800">Evening Session</p>
-                <p className="text-slate-550 font-semibold">{eveningHours}</p>
+                <p className="text-slate-600 font-semibold">{eveningHours}</p>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="bg-slate-900 text-white p-6 md:p-8 rounded-3xl space-y-6 shadow-xl relative overflow-hidden">
+        <div className="glass-dark bg-slate-950/90 text-white p-6 md:p-8 rounded-3xl space-y-6 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-24 h-24 bg-slate-800/20 rounded-full filter blur-xl"></div>
           <h4 className="font-black text-sm uppercase tracking-wider border-b border-slate-850 pb-2">Hima Bindu Eye Testing Center & Opticals</h4>
           <div className="space-y-4">

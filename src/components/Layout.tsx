@@ -74,9 +74,15 @@ export default function Layout({ activeTab, setActiveTab, children }: LayoutProp
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans" id="app-layout">
+    <div className="min-h-screen bg-transparent flex flex-col font-sans relative overflow-x-hidden" id="app-layout">
+      {/* Ambient Glassmorphism Background Orbs */}
+      <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
+        <div className="absolute -top-32 -left-24 w-112 h-112 rounded-full bg-teal-500/7 blur-[140px] animate-orb-float" />
+        <div className="absolute -bottom-32 right-0 w-104 h-104 rounded-full bg-slate-400/10 blur-[140px] animate-orb-float" style={{ animationDelay: '-6s' }} />
+      </div>
+
       {/* Top Premium Glassmorphic Clinical Header */}
-      <header className="bg-slate-950/95 text-white shadow-[0_4px_30px_rgba(0,0,0,0.4)] border-b border-slate-800/70 px-2.5 py-3 sm:px-4 sm:py-3.5 sticky top-0 z-40 backdrop-blur-xl">
+      <header className="bg-slate-950/75 text-white shadow-[0_8px_32px_rgba(2,6,23,0.35)] border-b border-white/15 px-2.5 py-3 sm:px-4 sm:py-3.5 sticky top-0 z-40 backdrop-blur-2xl saturate-150">
         <div className={`mx-auto flex items-center justify-between relative ${activeTab === 'prescription' ? 'max-w-none px-2' : 'max-w-7xl'}`}>
           <div className="flex items-center gap-4">
             {activeTab === 'prescription' ? (
@@ -194,7 +200,7 @@ export default function Layout({ activeTab, setActiveTab, children }: LayoutProp
                 animate={{ x: 0 }}
                 exit={{ x: '-100%' }}
                 transition={{ type: 'tween', duration: 0.25, ease: "easeOut" }}
-                className="fixed inset-y-0 left-0 w-72 bg-slate-900 border-r border-slate-800 z-50 shadow-2xl flex flex-col"
+                className="fixed inset-y-0 left-0 w-72 bg-slate-950/75 backdrop-blur-2xl saturate-150 border-r border-white/15 z-50 shadow-[8px_0_40px_rgba(0,0,0,0.45)] flex flex-col"
               >
                 <div className="flex items-center justify-between mb-4 border-b border-slate-800 p-4">
                   <div className="flex items-center gap-3">
@@ -283,9 +289,9 @@ export default function Layout({ activeTab, setActiveTab, children }: LayoutProp
               </motion.div>
             </AnimatePresence>
           </div>
-          <footer className="mt-6 md:mt-12 pt-4 md:pt-5 border-t border-slate-200/80 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs font-semibold text-slate-400 font-sans">
+          <footer className="mt-6 md:mt-12 pt-4 md:pt-5 border-t border-white/50 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs font-semibold text-slate-500 font-sans">
             <p>© 2026 Himabindhu Eye Clinic. All rights reserved.</p>
-            <div className="flex flex-wrap items-center justify-center gap-1.5 md:gap-2 text-[10.5px] text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-150">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 md:gap-2 text-[10.5px] text-slate-600 glass-panel px-3.5 py-1.5 rounded-xl">
               <span>Developed by</span>
               <span className="font-extrabold text-slate-800 uppercase tracking-wider">Shaivika Groups</span>
               <span className="text-slate-300">•</span>

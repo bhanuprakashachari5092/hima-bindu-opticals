@@ -29,6 +29,46 @@ import { motion } from 'motion/react';
 
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwin877dfuTnQuvzaSifRtDBtkqbsUG7ULF2RxwJH9-t65AUOC9QAs_quXTgPdmncJW/exec";
 
+const getLocalDateString = (d: Date = new Date()): string => {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const normalizeDateToLocalYMD = (rawDate: any): string => {
+  if (!rawDate) return '';
+  const str = String(rawDate).trim();
+  if (!str) return '';
+
+  // Exact YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    return str;
+  }
+
+  // ISO timestamp e.g. 2026-12-12T08:45:00.000Z -> convert to local YYYY-MM-DD
+  if (str.includes('T')) {
+    const parsed = new Date(str);
+    if (!isNaN(parsed.getTime())) {
+      return getLocalDateString(parsed);
+    }
+    return str.split('T')[0];
+  }
+
+  // DD/MM/YYYY or DD-MM-YYYY
+  const dmyMatch = str.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (dmyMatch) {
+    const [, dd, mm, yyyy] = dmyMatch;
+    return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+  }
+
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    return getLocalDateString(parsed);
+  }
+  return str;
+};
+
 interface DashboardProps {
   setActiveTab: (tab: string) => void;
   setSelectedPrescriptionForView: (rx: Prescription | null) => void;
@@ -101,7 +141,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
   useEffect(() => {
     async function loadDashboardData() {
       setLoading(true);
-      const todayString = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+      const todayString = getLocalDateString(); // Local YYYY-MM-DD
 
       let patients = [];
       let rxList: Prescription[] = [];
@@ -139,7 +179,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
         mobile: item['Mobile'] || item.mobile || '',
         age: item['Age'] || item.age || '',
         gender: item['Gender'] || item.gender || '',
-        date: item['Date'] || item.date || ''
+        date: normalizeDateToLocalYMD(item['Date'] || item.date || '')
       });
 
       const mapPrescription = (item: any) => ({
@@ -149,7 +189,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
         mobile: item['Mobile'] || item.mobile || '',
         age: item['Age'] || item.age || '',
         gender: item['Gender'] || item.gender || '',
-        date: item['Date'] || item.date || '',
+        date: normalizeDateToLocalYMD(item['Date'] || item.date || ''),
         rightEyeData: {
           distance: { sph: item['RE SPH'] || '', cyl: item['RE CYL'] || '', axis: item['RE AXIS'] || '', vision: item['RE Vision'] || '' },
           near: { sph: '', cyl: '', axis: '', vision: item['RE Near Vision'] || '' },
@@ -238,7 +278,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
     }
     setIsRegistering(true);
     try {
-      const todayString = new Date().toISOString().split('T')[0];
+      const todayString = getLocalDateString();
 
       if (editingPatientId) {
         // --- EDIT EXISTING PATIENT LOGIC ---
@@ -484,7 +524,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
       setPatientsList(updated);
 
       // Refresh metrics
-      const todayString = new Date().toISOString().split('T')[0];
+      const todayString = getLocalDateString();
       const todayPatients = updated.filter((p: any) => p.date === todayString).length;
       const firstOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
       const monthlyPatients = updated.filter((p: any) => new Date(p.date) >= firstOfMonth).length;
@@ -961,7 +1001,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
     return (
       <div className="space-y-6 font-sans pt-6 pb-10 animate-fade-in" id="receptionist-dashboard-root">
         {/* Header Info Banner */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 bg-slate-900 text-white rounded-2xl gap-3 shadow-md border border-slate-800">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 glass-dark text-white rounded-2xl gap-3">
           <div className="flex items-center gap-3 pl-1">
             <Building2 className="w-5 h-5 text-teal-400" />
             <div>
@@ -976,7 +1016,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
 
         <div className="w-full">
           {/* Main Panel: Prescription/Patient Queue & Patient Registration */}
-          <div className="w-full bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+          <div className="w-full glass-card-strong rounded-2xl flex flex-col overflow-hidden">
             {/* Ultra Luxury Header Tabs */}
             <div className="bg-linear-to-r from-slate-950 via-slate-900 to-slate-950 p-5 border-b border-slate-800/80 relative overflow-hidden">
               <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10 pointer-events-none"></div>
@@ -1115,8 +1155,8 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
 
         {/* Spectacle Customizer Desk Modal */}
         {selectedRx && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in overflow-y-auto">
-            <div className="bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 max-w-2xl w-full my-auto space-y-6 relative max-h-[90vh] overflow-y-auto">
+          <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-4 animate-fade-in overflow-y-auto">
+            <div className="glass-card-strong rounded-3xl p-6 max-w-2xl w-full my-auto space-y-6 relative max-h-[90vh] overflow-y-auto">
               <button
                 onClick={() => setSelectedRx(null)}
                 className="absolute top-6 right-6 w-8 h-8 flex items-center justify-center rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200 transition"
@@ -1500,8 +1540,8 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
           </div>
         )}
         {registeredPatientForWhatsApp && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-            <div className="bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 max-w-md w-full space-y-6 text-center">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-4 animate-fade-in">
+            <div className="glass-card-strong rounded-3xl p-6 max-w-md w-full space-y-6 text-center">
               <div className="flex flex-col items-center">
                 <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
                   <ShieldCheck className="w-6 h-6" />
@@ -1575,8 +1615,8 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
 
         {/* Ready Order Text Details Modal */}
         {inspectReadyRx && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-            <div className="bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 max-w-md w-full space-y-6">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-4 animate-fade-in">
+            <div className="glass-card-strong rounded-3xl p-6 max-w-md w-full space-y-6">
               <div className="flex justify-between items-center border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -1685,7 +1725,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
   return (
     <div className="space-y-6 font-sans pt-6 pb-10" id="main-dashboard-root">
       {/* Header Info Banner */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 bg-slate-900 text-white rounded-2xl gap-3 shadow-md border border-slate-800">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 glass-dark text-white rounded-2xl gap-3">
         <div className="flex items-center gap-3 pl-1">
           <Building2 className="w-5 h-5 text-amber-500" />
           <div>
@@ -1705,7 +1745,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
         className="grid grid-cols-1 md:grid-cols-4 gap-6"
       >
         {/* Metric 1 - Today count */}
-        <div className={`bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-300 hover:border-amber-500/20 flex flex-col justify-between font-sans ${
+        <div className={`glass-card p-6 rounded-2xl flex flex-col justify-between font-sans ${
           userProfile?.role === 'doctor' ? 'col-span-1' : 'col-span-1 md:col-span-2'
         }`}>
           <div className="flex justify-between items-start">
@@ -1722,7 +1762,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
         </div>
 
         {/* Metric 2 - Monthly total count */}
-        <div className={`bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-300 hover:border-amber-500/20 flex flex-col justify-between font-sans ${
+        <div className={`glass-card p-6 rounded-2xl flex flex-col justify-between font-sans ${
           userProfile?.role === 'doctor' ? 'col-span-1' : 'col-span-1 md:col-span-2'
         }`}>
           <div className="flex justify-between items-start">
@@ -1739,7 +1779,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
 
         {/* Metric 3 - Quick Action Card */}
         {userProfile?.role === 'doctor' && (
-          <div className="col-span-1 md:col-span-2 bg-slate-900 p-6 rounded-2xl shadow-xl border border-slate-800 flex items-center justify-between text-white relative overflow-hidden">
+          <div className="col-span-1 md:col-span-2 glass-dark p-6 rounded-2xl flex items-center justify-between text-white relative overflow-hidden">
             <div className="absolute right-0 top-0 translate-x-4 -translate-y-4 text-white/5 font-sans font-black text-8xl pointer-events-none select-none">
               Rx
             </div>
@@ -1757,8 +1797,8 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
         )}
 
         {/* Recent Activity Table (Bento Large Item) */}
-        <div className="col-span-1 md:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
-          <div className="px-6 py-4.5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+        <div className="col-span-1 md:col-span-3 glass-card-strong rounded-2xl flex flex-col overflow-hidden">
+          <div className="px-6 py-4.5 border-b border-white/60 flex justify-between items-center bg-white/40 backdrop-blur-md">
             <h3 className="font-bold text-slate-800 uppercase text-xs tracking-wider">Recent Prescriptions</h3>
             <span 
               onClick={() => setActiveTab('history')}
@@ -1856,7 +1896,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
         </div>
 
         {/* Small Sidebar Card: Stats Chart */}
-        <div className="col-span-1 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-300 hover:border-amber-500/20 flex flex-col justify-between">
+        <div className="col-span-1 glass-card p-6 rounded-2xl flex flex-col justify-between">
           <div>
             <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-5 font-mono">Distribution</h3>
             <div className="space-y-4">
@@ -1888,7 +1928,7 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
 
       {/* Patients Queue registered by Receptionist */}
       {(userProfile?.role === 'admin' || userProfile?.role === 'doctor') && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mt-8 animate-fade-in" id="receptionist-queue-desk">
+        <div className="glass-card-strong rounded-2xl overflow-hidden mt-8 animate-fade-in" id="receptionist-queue-desk">
           <div className="p-5 bg-slate-900 border-b border-slate-800 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="p-1.5 bg-amber-600 rounded-lg text-white">
@@ -1928,8 +1968,14 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
               </div>
             ) : null}
             {(() => {
-              const todayString = new Date().toISOString().split('T')[0];
-              const todayPatients = patientsList.filter(p => p.date === todayString);
+              const todayString = getLocalDateString();
+              const seenIds = new Set<string>();
+              const todayPatients = patientsList.filter(p => {
+                if (normalizeDateToLocalYMD(p.date) !== todayString) return false;
+                if (p.patientId && seenIds.has(p.patientId)) return false;
+                if (p.patientId) seenIds.add(p.patientId);
+                return true;
+              });
 
               if (todayPatients.length === 0) {
                 return (

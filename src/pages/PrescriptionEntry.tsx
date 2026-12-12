@@ -712,8 +712,8 @@ export default function PrescriptionEntry({ prefilledPatient, clearPrefilledPati
 
       {/* Main Refraction Entry form */}
       <div className="max-w-3xl mx-auto space-y-6">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
-            <div className="p-5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-950">
+          <div className="glass-card-strong rounded-2xl overflow-hidden">
+            <div className="p-5 bg-slate-950/85 backdrop-blur-xl text-white flex items-center justify-between border-b border-white/15">
               <div className="flex items-center gap-3">
                 <FileSpreadsheet className="w-5 h-5 text-blue-200" />
                 <h3 className="font-extrabold text-white text-md">Ophthalmic Refraction Entry Desk</h3>
@@ -1149,8 +1149,8 @@ export default function PrescriptionEntry({ prefilledPatient, clearPrefilledPati
 
         {/* WhatsApp Settings Modal */}
         {showWASettings && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-            <div className="bg-white rounded-2xl shadow-2xl border border-gray-150 max-w-md w-full overflow-hidden transition-all transform scale-100">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-4 animate-fade-in">
+            <div className="glass-card-strong rounded-2xl max-w-md w-full overflow-hidden transition-all transform scale-100">
               {/* Header */}
               <div className="bg-slate-900 text-white p-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -1247,8 +1247,8 @@ export default function PrescriptionEntry({ prefilledPatient, clearPrefilledPati
 
         {/* Success Modal Popup */}
         {successModal && activeCreatedRx && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-            <div className="bg-white rounded-3xl shadow-2xl border border-gray-150 max-w-md w-full overflow-hidden transition-all transform scale-100 flex flex-col p-6 text-center space-y-6">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-4 animate-fade-in">
+            <div className="glass-card-strong rounded-3xl max-w-md w-full overflow-hidden transition-all transform scale-100 flex flex-col p-6 text-center space-y-6">
               
               {/* Checkmark animation */}
               <div className="mx-auto w-16 h-16 rounded-full bg-emerald-50 border border-emerald-150 flex items-center justify-center text-emerald-600 animate-bounce">

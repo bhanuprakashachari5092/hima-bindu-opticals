@@ -528,7 +528,7 @@ export default function PatientHistory({ selectedRxFromOutside, clearOutsideSele
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         {/* Left column: Lookup & Search Lists */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs p-5 self-start">
+        <div className="glass-card-strong rounded-2xl p-5 self-start">
           <div className="flex items-center gap-2.5 mb-4 border-b pb-3 border-gray-150">
             <History className="w-5 h-5 text-slate-800" />
             <h4 className="font-extrabold text-gray-900 text-sm">
@@ -649,7 +649,7 @@ export default function PatientHistory({ selectedRxFromOutside, clearOutsideSele
           )}
         </div>        {/* Right column: Standby view & instructions */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm h-full flex flex-col min-h-87.5">
+          <div className="glass-card-strong rounded-2xl p-6 h-full flex flex-col min-h-87.5">
             <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
               <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
                 <CheckCircle2 className="w-5 h-5" />
@@ -669,7 +669,7 @@ export default function PatientHistory({ selectedRxFromOutside, clearOutsideSele
                 
                 if (readyPaid.length === 0) {
                   return (
-                    <div className="bg-white rounded-2xl p-8 text-center text-gray-400 space-y-3.5 flex flex-col items-center justify-center h-full">
+                    <div className="glass-card rounded-2xl p-8 text-center text-slate-500 space-y-3.5 flex flex-col items-center justify-center h-full">
                       <History className="w-14 h-14 text-gray-300 mx-auto animate-bounce" />
                       <h4 className="font-extrabold text-gray-700 text-sm">Clinical Registry Standby</h4>
                       <p className="text-xs max-w-sm mx-auto leading-normal">
@@ -714,8 +714,8 @@ export default function PatientHistory({ selectedRxFromOutside, clearOutsideSele
 
       {/* Floating Centered Modal Popup */}
       {selectedRx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-fade-in overflow-hidden">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden transition-all transform scale-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-3 sm:p-4 animate-fade-in overflow-hidden">
+          <div className="glass-card-strong rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden transition-all transform scale-100">
             
             {/* Modal Header */}
             <div className="bg-slate-900 text-white p-4 sm:p-5 flex items-center justify-between border-b border-slate-950 shrink-0">
@@ -1037,8 +1037,8 @@ export default function PatientHistory({ selectedRxFromOutside, clearOutsideSele
 
       {/* Notification Toast Modal */}
       {notification && (
-        <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl shadow-2xl border border-gray-150 max-w-sm w-full overflow-hidden p-6 text-center space-y-5">
+        <div className="fixed inset-0 z-70 flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-4 animate-fade-in">
+          <div className="glass-card-strong rounded-3xl max-w-sm w-full overflow-hidden p-6 text-center space-y-5">
             <div className={`mx-auto w-14 h-14 rounded-full flex items-center justify-center ${
               notification.type === 'success' 
                 ? 'bg-emerald-50 border border-emerald-150 text-emerald-600' 
@@ -1071,8 +1071,8 @@ export default function PatientHistory({ selectedRxFromOutside, clearOutsideSele
 
       {/* Ready Order Text Details Modal */}
       {inspectReadyRx && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 max-w-md w-full space-y-6">
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-4 animate-fade-in">
+          <div className="glass-card-strong rounded-3xl p-6 max-w-md w-full space-y-6">
             <div className="flex justify-between items-center border-b border-slate-100 pb-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">

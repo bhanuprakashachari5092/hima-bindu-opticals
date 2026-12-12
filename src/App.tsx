@@ -30,11 +30,11 @@ function TerminalConsole() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center font-sans">
-        <div className="text-center p-6 bg-white rounded-2xl border border-gray-150 shadow-sm flex flex-col items-center">
-          <Loader2 className="w-10 h-10 animate-spin text-blue-900 mb-3" />
-          <h3 className="text-gray-900 font-bold text-sm">Synchronizing Clinic Terminal...</h3>
-          <p className="text-[11px] text-gray-400 mt-1">Authenticating encrypted cloud channels</p>
+      <div className="min-h-screen flex items-center justify-center font-sans relative overflow-hidden">
+        <div className="text-center p-8 glass-card-strong rounded-3xl flex flex-col items-center">
+          <Loader2 className="w-10 h-10 animate-spin text-teal-600 mb-3" />
+          <h3 className="text-slate-900 font-bold text-sm">Synchronizing Clinic Terminal...</h3>
+          <p className="text-[11px] text-slate-500 mt-1">Authenticating encrypted cloud channels</p>
         </div>
       </div>
     );
@@ -47,9 +47,9 @@ function TerminalConsole() {
         <div className="relative">
           <button 
             onClick={() => setShowLoginGate(false)}
-            className="fixed top-4 left-4 z-50 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold rounded-xl text-xs transition flex items-center gap-1.5 cursor-pointer shadow-sm border border-slate-200"
+            className="fixed top-4 left-4 z-50 px-4 py-2 bg-white/10 hover:bg-white/20 backdrop-blur-xl text-white font-extrabold rounded-xl text-xs transition flex items-center gap-1.5 cursor-pointer shadow-lg border border-white/20"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 text-amber-400" />
             Back to Home
           </button>
           <Login />
@@ -157,7 +157,7 @@ export default function App() {
     <AuthProvider>
       <TerminalConsole />
       {showInstallBanner && (
-        <div className="fixed bottom-6 right-6 z-9999 max-w-sm bg-white/95 backdrop-blur-md border border-slate-100 rounded-2xl shadow-xl p-4 flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-5 duration-300">
+        <div className="fixed bottom-6 right-6 z-9999 max-w-sm glass-card-strong rounded-2xl p-4 flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-5 duration-300">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 shrink-0">

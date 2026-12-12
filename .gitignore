@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Animoria cache & staged cleanup
+.animoria/
