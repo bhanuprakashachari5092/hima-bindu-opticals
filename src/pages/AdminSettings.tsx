@@ -4,6 +4,7 @@ import { doc, setDoc, getDocs, collection, deleteDoc, serverTimestamp, query, or
 import { db, handleFirestoreError, OperationType, firebaseConfig } from '../config/firebase';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
+import GlassLoader from '../components/GlassLoader';
 import { 
   Settings, 
   UserCheck, 
@@ -26,7 +27,10 @@ import {
   Smartphone,
   Activity,
   Download,
-  Edit
+  Edit,
+  TrendingUp,
+  UserPlus,
+  FileText
 } from 'lucide-react';
 
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwin877dfuTnQuvzaSifRtDBtkqbsUG7ULF2RxwJH9-t65AUOC9QAs_quXTgPdmncJW/exec";
@@ -99,6 +103,8 @@ export default function AdminSettings() {
   const [patientSearch, setPatientSearch] = useState('');
   const [loginLogs, setLoginLogs] = useState<any[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(true);
+  const [recentFilter, setRecentFilter] = useState<'today' | 'all'>('today');
+  const [analyticsRange, setAnalyticsRange] = useState<7 | 30 | 90>(7);
 
   // Clinic schedule & status state
   const [morningStart, setMorningStart] = useState('09:00');
@@ -576,114 +582,305 @@ export default function AdminSettings() {
   const todayCheckedPatients = todayRegisteredPatients.filter(isPatientChecked);
   const todayPendingCount = Math.max(0, todayRegisteredPatients.length - todayCheckedPatients.length);
 
+  // Recent Checkups list (Today or All)
+  const recentDisplayPatients = (recentFilter === 'today' ? todayRegisteredPatients : patientsList).slice(0, 6);
+
+  // Dynamic Patient Analytics Bar Chart Data
+  const analyticsBars = (() => {
+    const daysCount = analyticsRange === 7 ? 7 : analyticsRange === 30 ? 6 : 6;
+    const stepDays = analyticsRange === 7 ? 1 : analyticsRange === 30 ? 5 : 15;
+    const result: { label: string; count: number }[] = [];
+    const now = new Date();
+    for (let i = daysCount - 1; i >= 0; i--) {
+      const end = new Date(now);
+      end.setDate(now.getDate() - i * stepDays);
+      const start = new Date(end);
+      start.setDate(end.getDate() - (stepDays - 1));
+      const startYmd = getLocalDateString(start);
+      const endYmd = getLocalDateString(end);
+      const count = patientsList.filter((p) => {
+        const d = normalizeDateToLocalYMD(p.date);
+        return d >= startYmd && d <= endYmd;
+      }).length;
+      const label =
+        analyticsRange === 7
+          ? end.toLocaleDateString('en-IN', { weekday: 'short' })
+          : end.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+      result.push({ label, count });
+    }
+    return result;
+  })();
+  const maxBarCount = Math.max(1, ...analyticsBars.map((b) => b.count));
+
+  const scrollToPanel = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
-    <div className="space-y-8 font-sans pt-2 pb-10">
-      {/* Executive Admin Command Header */}
-      <div className="glass-dark rounded-3xl p-5 sm:p-6 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative overflow-hidden">
-        <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-white/30 to-transparent pointer-events-none" />
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-linear-to-br from-amber-400/25 to-teal-400/20 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
-            <Shield className="w-6 h-6 text-amber-300" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-black uppercase tracking-wider text-white">Executive Admin Console</h2>
-              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-[9px] font-black uppercase tracking-widest">
-                {userProfile?.role || 'Admin'}
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-300 mt-0.5 font-medium">
-              Clinical operations, today's patient checkups, staff RBAC, clinic timings & audit logs
-            </p>
-          </div>
+    <div className="space-y-7 font-sans pt-2 pb-12">
+      {/* Executive Dashboard Header (Reference Screenshot Layout) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Dashboard</h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Welcome back! Here&apos;s what&apos;s happening in your eye clinic today.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <a href="#admin-today-checkups" className="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-bold text-slate-200 transition">Today's Checkups</a>
-          {userProfile?.role === 'admin' && (
-            <a href="#admin-rbac" className="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-bold text-slate-200 transition">Staff RBAC</a>
-          )}
-          <a href="#clinic-schedule-customizer" className="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-bold text-slate-200 transition">Schedule</a>
-          <a href="#admin-reception-list" className="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-bold text-slate-200 transition">Reception List</a>
-          <a href="#admin-login-audit-logs" className="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-bold text-slate-200 transition">Audit Logs</a>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => scrollToPanel('clinic-schedule-customizer')}
+            className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition flex items-center gap-2 cursor-pointer"
+          >
+            <Calendar className="w-4 h-4 text-slate-500" />
+            View Schedule
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadExcel}
+            className="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold shadow-sm transition flex items-center gap-2 cursor-pointer"
+          >
+            <TrendingUp className="w-4 h-4" />
+            Export Excel
+          </button>
         </div>
       </div>
 
-      {/* Today's Checked Patients Summary (Admin Overview) */}
-      <div className="glass-card-strong rounded-3xl overflow-hidden" id="admin-today-checkups">
-        <div className="p-5 bg-slate-950/85 backdrop-blur-xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/15">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-emerald-500/20 border border-emerald-400/30 rounded-xl text-emerald-300">
+      {/* 4-Column KPI Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" id="admin-today-checkups">
+        {/* Card 1: Total Patients */}
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <Users className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Total Patients</h3>
+              <p className="text-xs text-slate-500">Active registered records</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">
+              {loadingPatients ? '...' : patientsList.length}
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+              ↑ Live
+            </span>
+          </div>
+        </div>
+
+        {/* Card 2: Checked Today */}
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center">
               <UserCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm uppercase tracking-wider text-white">Today's Patient Checkup Summary</h3>
-              <p className="text-[11px] text-slate-300 mt-0.5">Live count of patients examined today ({todayYmd})</p>
+              <h3 className="text-sm font-semibold text-slate-900">Checked Today</h3>
+              <p className="text-xs text-slate-500">Completed eye exams ({todayYmd})</p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-black uppercase tracking-widest w-fit">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            Live Sync
-          </span>
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">
+              {loadingPatients ? '...' : todayCheckedPatients.length}
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+              ↑ Today
+            </span>
+          </div>
         </div>
 
-        <div className="p-5 sm:p-6 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="glass-card p-5 rounded-2xl flex items-center justify-between">
-              <div>
-                <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest font-mono">Checked Today</p>
-                <p className="text-3xl font-black text-emerald-700 mt-1">{loadingPatients ? '...' : todayCheckedPatients.length}</p>
-                <p className="text-[11px] text-slate-500 font-semibold mt-0.5">Eye checkup completed</p>
-              </div>
-              <div className="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-700">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
+        {/* Card 3: Active Staff */}
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-700 flex items-center justify-center">
+              <Shield className="w-5 h-5" />
             </div>
-
-            <div className="glass-card p-5 rounded-2xl flex items-center justify-between">
-              <div>
-                <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest font-mono">Registered Today</p>
-                <p className="text-3xl font-black text-slate-900 mt-1">{loadingPatients ? '...' : todayRegisteredPatients.length}</p>
-                <p className="text-[11px] text-slate-500 font-semibold mt-0.5">Total walk-ins today</p>
-              </div>
-              <div className="p-3 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-700">
-                <Users className="w-6 h-6" />
-              </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Active Staff</h3>
+              <p className="text-xs text-slate-500">Authorized clinical team</p>
             </div>
+          </div>
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">
+              {loading ? '...' : staffList.length}
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+              Active
+            </span>
+          </div>
+        </div>
 
-            <div className="glass-card p-5 rounded-2xl flex items-center justify-between">
-              <div>
-                <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest font-mono">Pending Checkup</p>
-                <p className="text-3xl font-black text-amber-600 mt-1">{loadingPatients ? '...' : todayPendingCount}</p>
-                <p className="text-[11px] text-slate-500 font-semibold mt-0.5">Waiting in queue</p>
-              </div>
-              <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-700">
-                <Clock className="w-6 h-6" />
-              </div>
+        {/* Card 4: Pending Checkups */}
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="w-10 h-10 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Pending Checkups</h3>
+              <p className="text-xs text-slate-500">Waiting in today&apos;s queue</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">
+              {loadingPatients ? '...' : todayPendingCount}
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">
+              Queue
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Main 2-Column Bento Split: Recent Checkups (Left) + Quick Actions & Patient Analytics (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Recent Checkups */}
+        <div className="lg:col-span-7 bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex flex-col">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <h2 className="text-lg font-bold text-slate-900">Recent Checkups</h2>
+            <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setRecentFilter('today')}
+                className={`px-3 py-1 rounded-lg transition cursor-pointer ${
+                  recentFilter === 'today' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                Today ({todayRegisteredPatients.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setRecentFilter('all')}
+                className={`px-3 py-1 rounded-lg transition cursor-pointer ${
+                  recentFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                All
+              </button>
             </div>
           </div>
 
-          {todayCheckedPatients.length > 0 && (
-            <div className="pt-2">
-              <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2.5">
-                Patients Checked Today ({todayCheckedPatients.length})
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {todayCheckedPatients.map((p) => (
+          <div className="space-y-2.5 flex-1">
+            {loadingPatients ? (
+              <GlassLoader variant="inline" title="Loading Recent Checkups..." subtitle="" rows={4} />
+            ) : recentDisplayPatients.length === 0 ? (
+              <div className="py-14 text-center text-slate-400 text-xs font-semibold">
+                No patient checkups recorded for {recentFilter === 'today' ? 'today' : 'this clinic'} yet.
+              </div>
+            ) : (
+              recentDisplayPatients.map((p) => {
+                const checked = isPatientChecked(p);
+                const delivery = p['Delivery Status'] || p.orderStatus || '';
+                const statusLabel = delivery === 'Ready' ? 'Ready' : checked ? 'Completed' : 'Pending';
+                const statusStyle =
+                  statusLabel === 'Completed'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : statusLabel === 'Ready'
+                    ? 'bg-sky-50 text-sky-700 border-sky-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200';
+                return (
                   <div
                     key={p.patientId}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/70 border border-emerald-200/80 shadow-xs text-xs"
+                    className="rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white px-4 py-3 flex items-center justify-between gap-3 transition"
                   >
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span className="font-bold text-slate-900">{p.name}</span>
-                    <span className="font-mono text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                      {p.patientId}
-                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 truncate">{p.name}</p>
+                      <p className="text-xs text-slate-500 truncate">
+                        {p.patientId} • {p.date} • {p.mobile}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="hidden sm:inline text-xs text-slate-500 font-medium">
+                        {p['Frame Name'] ? p['Frame Name'] : checked ? 'Eye Exam' : 'Walk-in'}
+                      </span>
+                      <span className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${statusStyle}`}>
+                        {statusLabel}
+                      </span>
+                    </div>
                   </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* Right: Quick Actions + Patient Analytics */}
+        <div className="lg:col-span-5 space-y-6 flex flex-col">
+          {/* Quick Actions */}
+          <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs">
+            <h2 className="text-lg font-bold text-slate-900 mb-4">Quick Actions</h2>
+            <div className="space-y-2.5">
+              {[
+                { icon: UserPlus, label: 'Add Clinical Staff (RBAC)', actionLabel: 'Add', target: 'admin-rbac' },
+                { icon: Calendar, label: 'Update Clinic Schedule', actionLabel: 'Edit', target: 'clinic-schedule-customizer' },
+                { icon: ClipboardList, label: 'View Reception Registry', actionLabel: 'View', target: 'admin-reception-list' },
+                { icon: FileText, label: 'Staff Session Audit Logs', actionLabel: 'View', target: 'admin-login-audit-logs' },
+              ].map((qa) => {
+                const QaIcon = qa.icon;
+                return (
+                  <div
+                    key={qa.label}
+                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white transition"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <QaIcon className="w-4 h-4 text-slate-500 shrink-0" />
+                      <span className="text-xs sm:text-sm font-medium text-slate-800 truncate">{qa.label}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => scrollToPanel(qa.target)}
+                      className="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 transition cursor-pointer shrink-0"
+                    >
+                      {qa.actionLabel}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Patient Analytics */}
+          <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex-1 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 mb-5">
+              <h2 className="text-lg font-bold text-slate-900">Patient Analytics</h2>
+              <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1 text-[11px] font-semibold">
+                {([7, 30, 90] as const).map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    onClick={() => setAnalyticsRange(days)}
+                    className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                      analyticsRange === days ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    {days} Days
+                  </button>
                 ))}
               </div>
             </div>
-          )}
+
+            <div className="h-40 flex items-end justify-between gap-2.5 pt-4 px-1">
+              {analyticsBars.map((bar) => {
+                const heightPct = Math.max(12, Math.round((bar.count / maxBarCount) * 100));
+                return (
+                  <div key={bar.label} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+                    <span className="text-[10px] font-bold text-slate-500">{bar.count}</span>
+                    <div className="w-full bg-slate-100 rounded-t-lg h-full flex items-end overflow-hidden">
+                      <div
+                        className="w-full bg-indigo-600/85 hover:bg-indigo-700 rounded-t-lg transition-all duration-500"
+                        style={{ height: `${heightPct}%` }}
+                        title={`${bar.label}: ${bar.count} patients`}
+                      />
+                    </div>
+                    <span className="text-[10px] font-medium text-slate-500 truncate max-w-full">{bar.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
       
@@ -824,10 +1021,12 @@ export default function AdminSettings() {
             </div>
 
             {loading ? (
-              <div className="py-8 text-center text-slate-400 flex flex-col items-center justify-center text-xs">
-                <Loader2 className="w-6 h-6 animate-spin text-amber-600 mb-2" />
-                <p>Fetching clinician registry...</p>
-              </div>
+              <GlassLoader
+                variant="inline"
+                title="Fetching Clinician Registry..."
+                subtitle="Syncing authorized staff"
+                rows={2}
+              />
             ) : staffList.length === 0 ? (
               <p className="text-xs text-slate-400 text-center py-6">
                 Roster empty. Provision new accounts on the left.
@@ -1110,10 +1309,12 @@ export default function AdminSettings() {
         </div>
 
         {loadingPatients ? (
-          <div className="p-16 text-center text-slate-400 font-bold flex flex-col items-center justify-center">
-            <Loader2 className="w-8 h-8 animate-spin text-amber-600 mb-3" />
-            <p className="text-xs uppercase tracking-wider">Syncing reception records...</p>
-          </div>
+          <GlassLoader
+            variant="inline"
+            title="Syncing Reception Records..."
+            subtitle="Fetching welcome desk patient registry"
+            rows={3}
+          />
         ) : filteredPatients.length === 0 ? (
           <div className="p-16 text-center text-slate-450 font-bold">
             <p className="text-xs uppercase tracking-wider">The Reception logs directory is empty</p>
@@ -1201,10 +1402,12 @@ export default function AdminSettings() {
         </div>
 
         {loadingLogs ? (
-          <div className="p-16 text-center text-slate-400 font-bold flex flex-col items-center justify-center">
-            <Loader2 className="w-8 h-8 animate-spin text-teal-600 mb-3" />
-            <p className="text-xs uppercase tracking-wider">Loading login audit trail...</p>
-          </div>
+          <GlassLoader
+            variant="inline"
+            title="Loading Login Audit Trail..."
+            subtitle="Fetching live staff session logs"
+            rows={3}
+          />
         ) : loginLogs.length === 0 ? (
           <div className="p-16 text-center text-slate-450 font-bold">
             <p className="text-xs uppercase tracking-wider">No receptionist login sessions recorded</p>

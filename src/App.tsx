@@ -1,16 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
-import Layout from './components/Layout';
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
 import Home from './pages/Home';
-import FrameCollection from './pages/FrameCollection';
-import PrescriptionEntry from './pages/PrescriptionEntry';
-import PatientHistory from './pages/PatientHistory';
-import AdminSettings from './pages/AdminSettings';
-import { Prescription } from './components/PrescriptionPDF';
-import { Loader2, Eye, ArrowLeft, Download, X } from 'lucide-react';
+import type { Prescription } from './components/PrescriptionPDF';
+import GlassLoader from './components/GlassLoader';
+import { ArrowLeft, Download, X } from 'lucide-react';
+
+const Layout = lazy(() => import('./components/Layout'));
+const Login = lazy(() => import('./pages/Login'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const FrameCollection = lazy(() => import('./pages/FrameCollection'));
+const PrescriptionEntry = lazy(() => import('./pages/PrescriptionEntry'));
+const PatientHistory = lazy(() => import('./pages/PatientHistory'));
+const AdminSettings = lazy(() => import('./pages/AdminSettings'));
 
 function TerminalConsole() {
   const { userProfile, loading } = useAuth();
@@ -30,13 +32,11 @@ function TerminalConsole() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center font-sans relative overflow-hidden">
-        <div className="text-center p-8 glass-card-strong rounded-3xl flex flex-col items-center">
-          <Loader2 className="w-10 h-10 animate-spin text-teal-600 mb-3" />
-          <h3 className="text-slate-900 font-bold text-sm">Synchronizing Clinic Terminal...</h3>
-          <p className="text-[11px] text-slate-500 mt-1">Authenticating encrypted cloud channels</p>
-        </div>
-      </div>
+      <GlassLoader
+        variant="fullscreen"
+        title="Synchronizing Clinic Terminal..."
+        subtitle="Authenticating encrypted cloud channels"
+      />
     );
   }
 
@@ -155,7 +155,17 @@ export default function App() {
 
   return (
     <AuthProvider>
-      <TerminalConsole />
+      <Suspense
+        fallback={
+          <GlassLoader
+            variant="fullscreen"
+            title="Loading Clinic Module..."
+            subtitle="Preparing Hima Bindu Eye Clinic interface"
+          />
+        }
+      >
+        <TerminalConsole />
+      </Suspense>
       {showInstallBanner && (
         <div className="fixed bottom-6 right-6 z-9999 max-w-sm glass-card-strong rounded-2xl p-4 flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-5 duration-300">
           <div className="flex items-start justify-between gap-3">

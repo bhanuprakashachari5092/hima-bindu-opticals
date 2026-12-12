@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth, UserRole } from '../context/AuthContext';
 import { Prescription, printPrescriptionHTML } from '../components/PrescriptionPDF';
+import GlassLoader from '../components/GlassLoader';
 import { generateNextPatientId, generateNextPrescriptionId } from '../utils/idGenerators';
 import { 
   Users, 
@@ -1087,10 +1088,12 @@ export default function Dashboard({ setActiveTab, setSelectedPrescriptionForView
             <div className="flex-1 overflow-y-auto max-h-137.5 divide-y divide-slate-100 min-h-75">
               {receptionTab === 'orders' ? (
                 loading ? (
-                  <div className="p-16 text-center text-slate-400 font-bold flex flex-col items-center justify-center">
-                    <div className="w-8 h-8 animate-spin border-4 border-teal-500 border-t-transparent rounded-full mb-3"></div>
-                    <p className="text-xs uppercase tracking-wider">Syncing queue records...</p>
-                  </div>
+                  <GlassLoader
+                    variant="inline"
+                    title="Syncing Queue Records..."
+                    subtitle="Loading today's spectacle & patient entries"
+                    rows={3}
+                  />
                 ) : filteredRx.length === 0 ? (
                   <div className="p-16 text-center text-slate-450 font-semibold">
                     <p className="text-xs uppercase tracking-wider">No matching registers found</p>

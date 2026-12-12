@@ -183,7 +183,44 @@ export default function Layout({ activeTab, setActiveTab, children }: LayoutProp
       </header>
 
       {/* Main Clinical Console */}
-      <div className="flex flex-1 w-full relative max-w-none px-2 md:px-4">
+      <div className="flex flex-1 w-full relative max-w-none">
+        {/* Slim Executive Desktop Icon Rail (matches reference dashboard) */}
+        <aside className="hidden lg:flex w-16 shrink-0 bg-white/90 backdrop-blur-md border-r border-slate-200 flex-col items-center py-5 justify-between sticky top-[68px] h-[calc(100vh-68px)] z-30">
+          <nav aria-label="Console Quick Navigation" className="flex flex-col items-center gap-2.5 w-full px-2">
+            {menuItems
+              .filter(item => item.roles.includes(currentRole))
+              .map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNav(item.id)}
+                    title={item.label}
+                    aria-label={item.label}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
+                      isActive
+                        ? 'bg-slate-900 text-white shadow-sm'
+                        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                  >
+                    <item.icon className="w-5 h-5" strokeWidth={1.75} />
+                  </button>
+                );
+              })}
+          </nav>
+
+          <button
+            type="button"
+            onClick={logout}
+            title="Logout Session"
+            aria-label="Logout Session"
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
+          >
+            <LogOut className="w-5 h-5" strokeWidth={1.75} />
+          </button>
+        </aside>
+
         {/* Universal Navigation Drawer */}
         <AnimatePresence>
           {mobileMenuOpen && (

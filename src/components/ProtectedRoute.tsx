@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth, UserRole } from '../context/AuthContext';
-import { ShieldCheck, Loader2 } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
+import GlassLoader from './GlassLoader';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -12,12 +13,11 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center p-6 bg-white rounded-xl shadow-xs border border-gray-100 flex flex-col items-center">
-          <Loader2 className="w-10 h-10 animate-spin text-amber-600 mb-4" />
-          <p className="text-gray-600 font-medium">Verifying clinic credentials...</p>
-        </div>
-      </div>
+      <GlassLoader
+        variant="fullscreen"
+        title="Verifying Clinic Credentials..."
+        subtitle="Securing authorized session"
+      />
     );
   }
 

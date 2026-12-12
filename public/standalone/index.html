@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1e3a8a" />
+    <title>Hima Bindu Eye Testing Center &amp; Opticals | Eye Clinic in Dharmavaram</title>
+    <meta name="description" content="Hima Bindu Eye Testing Center & Opticals — luxury boutique eye testing Dharmavaram and opticals Dharmavaram." />
+    <link rel="icon" href="/hima-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header id="navbar" class="navbar">
+      <div class="container" style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+        <a href="#hero" style="font-family:'Cormorant Garamond',serif;font-size:22px;color:inherit;text-decoration:none;">Hima Bindu</a>
+        <nav style="display:flex;gap:20px;font-size:12px;text-transform:uppercase;letter-spacing:.16em;">
+          <a href="#services" style="color:inherit;text-decoration:none;">Services</a>
+          <a href="#eyewear" style="color:inherit;text-decoration:none;">Eyewear</a>
+          <a href="#visit" style="color:inherit;text-decoration:none;">Visit</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section id="hero" class="hero">
+        <img src="/eye_testing_bg.png" alt="Hima Bindu Eye Testing Center & Opticals" class="hero-media" />
+        <video id="hero-video" class="hero-media" autoplay muted loop playsinline preload="metadata" poster="/eye_testing_bg.png">
+          <source src="/eye_testing_video.mp4" type="video/mp4" />
+        </video>
+        <div class="hero-overlay"></div>
+        <div class="container" style="position:relative;z-index:2;">
+          <p class="eyebrow">Eye Testing Centre &amp; Opticals, Dharmavaram</p>
+          <h1 style="margin:14px 0 18px;">Clear Vision, Beautifully Cared For</h1>
+          <p style="max-width:560px;color:rgba(255,255,255,.85);">Quiet clinical precision meets curated eyewear in Dharmavaram.</p>
+          <form id="appointment-form" class="booking-bar">
+            <input id="appt-name" type="text" placeholder="Patient Name *" required style="padding:10px;border:1px solid var(--line);" />
+            <input id="appt-phone" type="tel" placeholder="Phone *" required style="padding:10px;border:1px solid var(--line);" />
+            <select style="padding:10px;border:1px solid var(--line);"><option>Computerized Eye Testing</option><option>Comprehensive Eye Examination</option><option>Spectacles</option><option>Contact Lenses</option></select>
+            <input type="date" style="padding:10px;border:1px solid var(--line);" />
+            <button type="submit" class="btn-pill btn-navy">Book Now</button>
+          </form>
+          <div id="form-thankyou" hidden class="booking-bar" style="grid-template-columns:1fr;"><p>Thank you. Our clinic desk will contact you shortly.</p></div>
+        </div>
+      </section>
+
+      <section id="services" class="section section-sand">
+        <div class="container">
+          <p class="eyebrow">01 — Services</p>
+          <h2 style="margin:10px 0 28px;">Comprehensive Eye Testing &amp; Optical Care</h2>
+          <p style="color:var(--muted);">01 Computerized Eye Testing • 02 Comprehensive Eye Examination • 03 Kids' Eye Care • 04 Spectacles • 05 Contact Lenses • 06 Repairs &amp; Fitting</p>
+        </div>
+      </section>
+
+      <section id="eyewear" class="section">
+        <div class="container">
+          <p class="eyebrow">02 — Eyewear</p>
+          <h2 style="margin-top:10px;">Men, Women, Kids, Sunglasses &amp; Contact Lenses</h2>
+        </div>
+      </section>
+
+      <section id="visit" class="section section-sand">
+        <div class="container">
+          <p class="eyebrow">03 — Visit Us</p>
+          <h2 style="margin:10px 0 16px;">Dharmavaram Clinic &amp; Boutique</h2>
+          <p style="color:var(--muted);margin-bottom:20px;">[PLACEHOLDER: Address], Dharmavaram, Andhra Pradesh 515671</p>
+          <a href="tel:+919010408092" class="btn-pill btn-cta">Call +91 90104 08092</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container" style="border-top:1px solid rgba(184,155,94,.4);padding-top:24px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:12px;">
+        <span>© 2026 Hima Bindu Eye Testing Center &amp; Opticals</span>
+        <span>Dharmavaram, Andhra Pradesh</span>
+      </div>
+    </footer>
+    <script src="script.js" defer></script>
+  </body>
+</html>

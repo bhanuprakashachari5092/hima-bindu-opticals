@@ -1,253 +1,253 @@
-import React, { useState } from 'react';
-import { useAuth, UserRole } from '../context/AuthContext';
-import { Prescription, printPrescriptionHTML, PrescriptionPDFViewerPanel } from '../components/PrescriptionPDF';
-import { 
-  Eye, 
-  Sparkles, 
-  Search, 
-  Clock, 
-  MapPin, 
-  Phone, 
-  ShieldCheck, 
-  Glasses, 
-  Activity, 
-  ChevronLeft,
-  ChevronRight, 
-  FileText, 
-  Printer,
-  ShieldAlert,
-  Loader2,
-  Lock,
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import type { Prescription } from '../components/PrescriptionPDF';
+
+const LazyPrescriptionPDFViewerPanel = lazy(() =>
+  import('../components/PrescriptionPDF').then((m) => ({ default: m.PrescriptionPDFViewerPanel }))
+);
+import {
+  Phone,
+  MessageCircle,
+  MapPin,
+  Clock,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Minus,
+  Pause,
+  Play,
   X,
-  Menu
+  Menu,
+  Lock,
+  Search,
+  FileText,
+  Loader2,
+  ShieldAlert,
+  Check,
+  ExternalLink
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-
-const frameCategories = [
-  {
-    id: 'rectangle',
-    name: 'Rectangle',
-    tagline: 'Structured, Bold & Professional',
-    description: 'Often wider with sharp angles, flattering on most face shapes.',
-    models: [
-      { name: 'Onyx Steel Rectangle', code: 'HB-RE-STEEL', price: '₹1,599', image: '/frames/rectangle.png', desc: 'Lightweight stainless steel frame in matte black.' },
-      { name: 'Matte Wayfarer Rectangle', code: 'HB-WF-MATTE', price: '₹1,299', image: '/frames/wayfarer.png', desc: 'Full-rim sturdy frame with smooth rubberized acetate.' }
-    ]
-  },
-  {
-    id: 'round',
-    name: 'Round',
-    tagline: 'Soft Curves & Vintage Intellect',
-    description: 'Soft curves that can soften angular features.',
-    models: [
-      { name: 'Crystal Clear Round', code: 'HB-RD-CLEAR', price: '₹1,499', image: '/frames/round.png', desc: 'Transparent high-quality acetate with visible wire cores.' },
-      { name: 'Rose Gold Wire Round', code: 'HB-RD-ROSE', price: '₹1,799', image: '/frames/round.png', desc: 'Chic ultra-thin metallic frames with soft adjustable nose pads.' }
-    ]
-  },
-  {
-    id: 'cateye',
-    name: 'Cat-Eye',
-    tagline: 'Retro Upswept Elegance',
-    description: 'Characterized by upswept outer edges, popular for a vintage look.',
-    models: [
-      { name: 'Vintage Tortoise Cat-Eye', code: 'HB-CE-TORTOISE', price: '₹1,899', image: '/frames/cateye.png', desc: 'Elegant upswept wings in classic amber-spotted tortoise shell.' },
-      { name: 'Midnight Velvet Cat-Eye', code: 'HB-CE-BLACK', price: '₹1,699', image: '/frames/cateye.png', desc: 'Sleek black high-gloss acetate cat-eye with gold hinge details.' }
-    ]
-  },
-  {
-    id: 'browline',
-    name: 'Browline',
-    tagline: 'Bold Top Frame Structure',
-    description: 'Features a bold upper frame, resembling eyebrows.',
-    models: [
-      { name: 'Executive Browline', code: 'HB-BL-EXEC', price: '₹2,199', image: '/frames/browline.png', desc: 'Heavy acetate upper arch with golden metal lower rim support.' },
-      { name: 'Slate Grey Semi-Rimless', code: 'HB-BL-SLATE', price: '₹1,999', image: '/frames/browline.png', desc: 'Modernized titanium browline with matte gunmetal accents.' }
-    ]
-  },
-  {
-    id: 'oval',
-    name: 'Oval',
-    tagline: 'Soft, Balanced & Elegant',
-    description: 'Soft, rounded shape that complements angular features.',
-    models: [
-      { name: 'Havana Amber Oval', code: 'HB-OV-AMBER', price: '₹1,599', image: '/frames/oval.png', desc: 'Polished acetate frame with soft fluid curves.' },
-      { name: 'Silver Whisper Oval', code: 'HB-OV-SILVER', price: '₹1,699', image: '/frames/oval.png', desc: 'Featherlight silver titanium frame with clear temple tips.' }
-    ]
-  },
-  {
-    id: 'square',
-    name: 'Square',
-    tagline: 'Sharp Angles & Distinct Definition',
-    description: 'Sharp angles that can balance rounder face shapes.',
-    models: [
-      { name: 'Onyx Bold Square', code: 'HB-SQ-ONYX', price: '₹1,799', image: '/frames/square.png', desc: 'Thick-profile square frames with a strong bridge architectural line.' },
-      { name: 'Crystal Ocean Square', code: 'HB-SQ-OCEAN', price: '₹1,699', image: '/frames/square.png', desc: 'Transparent deep-sea blue square acetate frame with silver core wire.' }
-    ]
-  },
-  {
-    id: 'clubmaster',
-    name: 'Clubmaster',
-    tagline: 'Vintage Revival & Iconic Styling',
-    description: 'A combination of browline and round styles, offering a retro vibe.',
-    models: [
-      { name: 'Classic Ebony Clubmaster', code: 'HB-CM-CLASSIC', price: '₹2,099', image: '/frames/clubmaster.png', desc: 'Timeless retro styling with black upper frame and gold wire rims.' },
-      { name: 'Tortoise Gold Clubmaster', code: 'HB-CM-GOLD', price: '₹2,299', image: '/frames/clubmaster.png', desc: 'Premium edition featuring rich amber tortoise shell and polished gold.' }
-    ]
-  },
-  {
-    id: 'geometric',
-    name: 'Geometric',
-    tagline: 'Modern Artistry & Hexagonal Lines',
-    description: 'Unique shapes that add a modern touch.',
-    models: [
-      { name: 'Hexa-Bronze Geometric', code: 'HB-GM-HEX', price: '₹1,999', image: '/frames/geometric.png', desc: 'Polygonal thin metal wireframe in a warm bronze finish.' },
-      { name: 'Octa-Crystal Geometric', code: 'HB-GM-OCTA', price: '₹1,899', image: '/frames/geometric.png', desc: 'Bold octagonal crystal-clear frame with rose-gold details.' }
-    ]
-  },
-  {
-    id: 'aviator',
-    name: 'Aviator',
-    tagline: 'Classic Teardrop Styling',
-    description: 'Teardrop shape, originally designed for pilots, now a fashion staple.',
-    models: [
-      { name: 'Maverick Gold Aviator', code: 'HB-AV-MAVERICK', price: '₹1,899', image: '/frames/aviator.png', desc: 'Thin double-bridge wireframe with iconic green-tint demo lenses.' },
-      { name: 'Stealth Black Aviator', code: 'HB-AV-STEALTH', price: '₹1,999', image: '/frames/aviator.png', desc: 'Matte black steel frame with matching black temple wraps.' }
-    ]
-  }
-];
-
-const clinicImages = [
-  { url: '/clinic_slit_lamp_1.jpg', caption: 'Computerised Eye Refraction Testing' },
-  { url: '/clinic_interior.jpg', caption: 'Premium Optical Showroom & Consultation Desk' },
-  { url: '/clinic_sunglasses.jpg', caption: 'Luxury Branded Sunglasses Collection' },
-  { url: '/clinic_slit_lamp_2.jpg', caption: 'Comprehensive Vision Care & Patient Diagnostic' },
-  { url: '/clinic_frames_close.jpg', caption: 'Precision Engineered Optical Frame Selection' }
-];
 
 interface HomeProps {
   onNavigateToLogin: () => void;
   onSelectFrameType: (id: string) => void;
 }
 
+// [PLACEHOLDER] Replace with final verified clinic phone & WhatsApp
+const CLINIC_PHONE_DISPLAY = '+91 90104 08092';
+const CLINIC_PHONE_RAW = '919010408092';
+const CLINIC_WHATSAPP_URL = `https://wa.me/${CLINIC_PHONE_RAW}?text=${encodeURIComponent(
+  'Hello Hima Bindu Eye Testing Center & Opticals, I would like to enquire about an eye check-up.'
+)}`;
+
+const editorialServices = [
+  {
+    num: '01',
+    title: 'Computerized Eye Testing',
+    te: 'కంప్యూటరైజ్డ్ కంటి పరీక్ష',
+    desc: 'Calm, calibrated auto-refraction and subjective power verification for crisp clarity.',
+    image: '/clinic_slit_lamp_1.jpg',
+  },
+  {
+    num: '02',
+    title: 'Comprehensive Eye Examination',
+    te: 'సంపూర్ణ కంటి పరీక్ష',
+    desc: 'Unhurried distance, near vision, and ocular health screening for adults and seniors.',
+    image: '/clinic_slit_lamp_2.jpg',
+  },
+  {
+    num: '03',
+    title: "Kids' Eye Care",
+    te: 'పిల్లల కంటి సంరక్షణ',
+    desc: 'Gentle vision screening for school-going children with comfortable, flexible frames.',
+    image: '/frames/round.png',
+  },
+  {
+    num: '04',
+    title: 'Spectacles',
+    te: 'కళ్ళద్దాలు',
+    desc: 'Curated optical frames paired with single-vision, bifocal, progressive, and blue-cut lenses.',
+    image: '/clinic_frames_close.jpg',
+  },
+  {
+    num: '05',
+    title: 'Contact Lenses',
+    te: 'కాంటాక్ట్ లెన్స్',
+    desc: 'Daily, monthly, and toric contact lenses with personalized first-time fitting care.',
+    image: '/clinic_interior.jpg',
+  },
+  {
+    num: '06',
+    title: 'Repairs and Fitting',
+    te: 'రిపేర్లు & ఫిట్టింగ్',
+    desc: 'Precision frame alignment, nose-pad replacement, screw care, and lens cleaning.',
+    image: '/clinic_sunglasses.jpg',
+  },
+];
+
+const eyewearMasonry = [
+  { id: 'rectangle', title: 'Men', sub: 'Titanium & Executive Silhouettes', image: '/frames/rectangle.png', span: 'md:col-span-6 md:row-span-2 min-h-[340px]' },
+  { id: 'cateye', title: 'Women', sub: 'Sculpted Acetate & Rose-Gold Wire', image: '/frames/cateye.png', span: 'md:col-span-6 min-h-[240px]' },
+  { id: 'round', title: 'Kids', sub: 'Flexible Everyday Comfort', image: '/frames/round.png', span: 'md:col-span-4 min-h-[240px]' },
+  { id: 'aviator', title: 'Sunglasses', sub: 'Polarized UV400 Protection', image: '/clinic_sunglasses.jpg', span: 'md:col-span-4 min-h-[240px]' },
+  { id: 'geometric', title: 'Contact Lenses', sub: 'Daily & Monthly Breathable Fit', image: '/clinic_frames_close.jpg', span: 'md:col-span-4 min-h-[240px]' },
+];
+
+const galleryItems = [
+  { url: '/clinic_slit_lamp_1.jpg', alt: 'Computerized eye testing equipment — Replace with clinic photo if needed', caption: 'Diagnostic Refraction Suite' },
+  { url: '/clinic_interior.jpg', alt: 'Boutique optical showroom in Dharmavaram', caption: 'Optical Showroom & Lounge' },
+  { url: '/clinic_sunglasses.jpg', alt: 'Sunwear and designer frames display', caption: 'Curated Sunwear Gallery' },
+  { url: '/clinic_slit_lamp_2.jpg', alt: 'Slit-lamp clinical eye examination room', caption: 'Clinical Examination Desk' },
+  { url: '/clinic_frames_close.jpg', alt: 'Close-up of handcrafted optical frames', caption: 'Frame Craftsmanship' },
+];
+
+const testimonials = [
+  {
+    quote: '“An unhurried, deeply reassuring eye examination for my parents. Everything was explained with quiet patience, and the spectacles fit effortlessly.”',
+    author: '[PLACEHOLDER: Patient Name]',
+    detail: 'Progressive Spectacles • Dharmavaram',
+  },
+  {
+    quote: '“Spotless clinic, modern computerized testing, and a calm optical showroom where choosing frames for our daughter felt completely relaxed.”',
+    author: '[PLACEHOLDER: Patient Name]',
+    detail: "Kids' Eye Care • Dharmavaram",
+  },
+  {
+    quote: '“Thoughtful guidance on contact lenses and blue-cut glasses. They still adjust my frames whenever I drop by.”',
+    author: '[PLACEHOLDER: Patient Name]',
+    detail: 'Contact Lenses • Dharmavaram',
+  },
+];
+
+const faqs = [
+  {
+    q: 'How often should I schedule a comprehensive eye check-up?',
+    a: 'Adults are advised to test once every 12 months. Children, seniors over 60, and individuals with diabetes should visit every 6 months.',
+  },
+  {
+    q: 'Do you welcome walk-in visitors without a prior booking?',
+    a: 'Yes. Walk-in patients are welcome throughout our morning and evening hours. You may also reserve a preferred time using the booking bar above.',
+  },
+  {
+    q: 'How long does it take to craft new prescription spectacles?',
+    a: 'Standard single-vision powers are typically ready within 24 hours. Custom progressive or blue-cut lenses take 2 to 3 working days.',
+  },
+  {
+    q: 'Do you provide contact lens fitting and first-time guidance?',
+    a: 'Yes. We carry daily, monthly, and toric lenses and walk first-time wearers through safe insertion, removal, and lens hygiene.',
+  },
+  {
+    q: 'Can I bring an existing prescription to select new frames?',
+    a: 'Certainly. We can craft eyewear from your recent valid prescription, or verify your power on our computerized refractometer.',
+  },
+];
+
 export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps) {
-  const { isDemoMode, setDemoProfile } = useAuth();
-  const [activeCategory, setActiveCategory] = useState(frameCategories[0]);
-
-  // Top Glass Menu Tab State
-  const navTabs = [
-    { id: 'hero-top', label: 'Home', icon: Eye },
-    { id: 'prescription-finder', label: 'Rx Finder', icon: Search },
-    { id: 'services', label: 'Services', icon: Activity },
-    { id: 'designer-frames', label: 'Frames', icon: Glasses },
-    { id: 'timings', label: 'Timings', icon: Clock },
-  ];
-  const [activeNavTab, setActiveNavTab] = useState<string>('hero-top');
   const [isScrolled, setIsScrolled] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const manualScrollLockRef = React.useRef<number>(0);
+  const [mobileOverlayOpen, setMobileOverlayOpen] = useState(false);
+  const [hoveredServiceIdx, setHoveredServiceIdx] = useState(0);
+  const [testimonialIdx, setTestimonialIdx] = useState(0);
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [lightboxItem, setLightboxItem] = useState<{ url: string; caption: string; alt: string } | null>(null);
 
-  React.useEffect(() => {
-    const handleScroll = () => {
-      const scrollY = window.scrollY;
-      setIsScrolled(scrollY > 20);
+  // Hero video state
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [allowVideo, setAllowVideo] = useState(false);
+  const [isVideoPaused, setIsVideoPaused] = useState(false);
 
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(docHeight > 0 ? Math.min(100, Math.max(0, (scrollY / docHeight) * 100)) : 0);
+  // Clinic schedule
+  const [morningHours, setMorningHours] = useState('[PLACEHOLDER: 9:00 AM – 2:00 PM]');
+  const [eveningHours, setEveningHours] = useState('[PLACEHOLDER: 4:00 PM – 9:00 PM]');
+  const [customNotice, setCustomNotice] = useState('');
 
-      if (Date.now() < manualScrollLockRef.current) return;
+  // Hero Booking Bar + Visit Us Enquiry Form
+  const [bookName, setBookName] = useState('');
+  const [bookPhone, setBookPhone] = useState('');
+  const [bookService, setBookService] = useState('Computerized Eye Testing');
+  const [bookDate, setBookDate] = useState('');
+  const [bookConfirmed, setBookConfirmed] = useState(false);
+  const [bookError, setBookError] = useState<string | null>(null);
 
-      // Update active tab based on scroll position
-      const sectionIds = ['timings', 'designer-frames', 'services', 'prescription-finder', 'hero-top'];
-      for (const id of sectionIds) {
-        const el = document.getElementById(id);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= 160) {
-            setActiveNavTab(id);
-            break;
-          }
-        }
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const handleNavClick = (id: string) => {
-    manualScrollLockRef.current = Date.now() + 700;
-    setActiveNavTab(id);
-    setMobileNavOpen(false);
-    if (id === 'hero-top') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  // Clinic gallery state
-  const [currentGalleryIdx, setCurrentGalleryIdx] = useState(0);
-  const [isFlashing, setIsFlashing] = useState(false);
-
-  React.useEffect(() => {
-    const interval = setInterval(() => {
-      setIsFlashing(true);
-      setTimeout(() => {
-        setCurrentGalleryIdx((prev) => (prev + 1) % clinicImages.length);
-      }, 250);
-      setTimeout(() => {
-        setIsFlashing(false);
-      }, 500);
-    }, 4500);
-    return () => clearInterval(interval);
-  }, []);
-
-  const handlePrevGallery = () => {
-    if (isFlashing) return;
-    setIsFlashing(true);
-    setTimeout(() => {
-      setCurrentGalleryIdx((prev) => (prev - 1 + clinicImages.length) % clinicImages.length);
-    }, 250);
-    setTimeout(() => {
-      setIsFlashing(false);
-    }, 500);
-  };
-
-  const handleNextGallery = () => {
-    if (isFlashing) return;
-    setIsFlashing(true);
-    setTimeout(() => {
-      setCurrentGalleryIdx((prev) => (prev + 1) % clinicImages.length);
-    }, 250);
-    setTimeout(() => {
-      setIsFlashing(false);
-    }, 500);
-  };
-  
-  // Search state
+  // Patient Rx Finder
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<Prescription[]>([]);
   const [searched, setSearched] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [selectedRx, setSelectedRx] = useState<Prescription | null>(null);
-
-  // Cached Records for Live Search
   const [cachedRecords, setCachedRecords] = useState<Prescription[] | null>(null);
 
-  React.useEffect(() => {
+  // Evaluate hero video rules (desktop + fast network + no reduced motion)
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isDesktop = window.innerWidth >= 768;
+    const conn = (navigator as any).connection;
+    const isSlow = conn ? Boolean(conn.saveData || conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g') : false;
+    setAllowVideo(!prefersReduced && isDesktop && !isSlow);
+  }, []);
+
+  // Load clinic schedule from AdminSettings localStorage
+  useEffect(() => {
+    const loadSchedule = () => {
+      const saved = localStorage.getItem('hb_clinic_schedule');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed.morningHours) setMorningHours(parsed.morningHours);
+          if (parsed.eveningHours) setEveningHours(parsed.eveningHours);
+          if (parsed.customNotice !== undefined) setCustomNotice(parsed.customNotice);
+        } catch {
+          // ignore
+        }
+      }
+    };
+    loadSchedule();
+    window.addEventListener('storage', loadSchedule);
+    return () => window.removeEventListener('storage', loadSchedule);
+  }, []);
+
+  // Scroll listener for transparent -> ivory navbar (only updates state when threshold crosses)
+  useEffect(() => {
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const nextScrolled = window.scrollY > 48;
+        setIsScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+        ticking = false;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Scroll reveal via IntersectionObserver
+  useEffect(() => {
+    const els = document.querySelectorAll('.reveal-on-scroll');
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  // Background fetch for Rx Finder
+  useEffect(() => {
     const fetchAll = async () => {
       try {
-        const response = await fetch(`https://script.google.com/macros/s/AKfycbwin877dfuTnQuvzaSifRtDBtkqbsUG7ULF2RxwJH9-t65AUOC9QAs_quXTgPdmncJW/exec`);
-        if (response.ok) {
-          const resData = await response.json();
-          if (Array.isArray(resData)) {
-            const mappedData: Prescription[] = resData.map((item: any) => ({
+        const res = await fetch('https://script.google.com/macros/s/AKfycbwin877dfuTnQuvzaSifRtDBtkqbsUG7ULF2RxwJH9-t65AUOC9QAs_quXTgPdmncJW/exec');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            const mapped: Prescription[] = data.map((item: any) => ({
               prescriptionId: item['Prescription ID'] || item.PrescriptionID || item.prescriptionId || '',
               patientId: item['Patient ID'] || item.PatientID || item.patientId || '',
               patientName: item['Patient Name'] || item.PatientName || item.patientName || item.name || '',
@@ -256,7 +256,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
               gender: item['Gender'] || item.gender || 'Male',
               date: (item['Date'] || item.date || '').split('T')[0],
               pd: String(item['PD'] || item.pd || ''),
-              advice: (item['Advice'] || item.advice) ? String(item['Advice'] || item.advice).split(',').map((s: string) => s.trim()) : [],
+              advice: item['Advice'] || item.advice ? String(item['Advice'] || item.advice).split(',').map((s: string) => s.trim()) : [],
               notes: item['Notes'] || item.notes || '',
               frameName: item['FrameName'] || item['Frame Name'] || item.frameName || '',
               lensType: item['LensType'] || item['Lens Type'] || item.lensType || '',
@@ -272,1135 +272,1005 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
                 add: String(item['LE Add'] || item.LEAdd || '')
               }
             }));
-            setCachedRecords(mappedData);
+            setCachedRecords(mapped);
           }
         }
-      } catch (err) {
-        console.warn("Background GSheets fetch failed", err);
+      } catch {
+        // fallback to localStorage
       }
     };
     fetchAll();
   }, []);
 
-  React.useEffect(() => {
-    const queryStr = searchQuery.trim().toLowerCase();
-    if (!queryStr) {
-      setSearchResults([]);
-      setSearched(false);
-      setSearchError(null);
-      return;
-    }
-
-    const doLiveSearch = () => {
-      let recordsToSearch = cachedRecords;
-      
-      if (!recordsToSearch) {
-        const demoRxStr = localStorage.getItem('hb_demo_prescriptions') || '[]';
-        recordsToSearch = JSON.parse(demoRxStr) as Prescription[];
-      }
-
-      const filtered = recordsToSearch.filter(rx => 
-        (rx.patientId && String(rx.patientId).toLowerCase().includes(queryStr)) || 
-        (rx.mobile && String(rx.mobile).replace(/\D/g, '').includes(queryStr.replace(/\D/g, ''))) ||
-        (rx.patientName && String(rx.patientName).toLowerCase().includes(queryStr))
-      );
-
-      setSearchResults(filtered);
-      setSearched(true);
-      if (filtered.length === 0) {
-        setSearchError('No matching diagnostic registers found. Double-check your ID or mobile phone.');
-      } else {
-        setSearchError(null);
-      }
-    };
-
-    const timeoutId = setTimeout(doLiveSearch, 300);
-    return () => clearTimeout(timeoutId);
-  }, [searchQuery, cachedRecords]);
-
-  // Clinic timing and status state
-  const [morningHours, setMorningHours] = useState('9:00 a.m. to 2:00 p.m.');
-  const [eveningHours, setEveningHours] = useState('4:00 p.m. to 9:00 p.m.');
-  const [clinicStatus, setClinicStatus] = useState<'open' | 'half-day' | 'closed'>('open');
-  const [customNotice, setCustomNotice] = useState('');
-
-  // Dynamic live clock for automatic status updates
-  const [currentTime, setCurrentTime] = useState(new Date());
-
-  React.useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 20000); // Check every 20 seconds
-    return () => clearInterval(timer);
-  }, []);
-
-  // Dynamic override: automatically show Closed outside morning/evening sessions
-  const activeDisplayStatus = React.useMemo(() => {
-    if (clinicStatus === 'closed') return 'closed';
-    
-    const currentMinutes = currentTime.getHours() * 60 + currentTime.getMinutes();
-    
-    const parseTimeToMinutes = (timeStr: string): number | null => {
-      const clean = timeStr.toLowerCase().replace(/\s+/g, '');
-      const match = clean.match(/^(\d+)(?::(\d+))?([ap]\.?m\.?)?$/);
-      if (!match) return null;
-      let hours = parseInt(match[1], 10);
-      const minutes = match[2] ? parseInt(match[2], 10) : 0;
-      const ampm = match[3];
-      if (ampm) {
-        const isPm = ampm.includes('p');
-        if (isPm && hours < 12) hours += 12;
-        if (!isPm && hours === 12) hours = 0;
-      }
-      return hours * 60 + minutes;
-    };
-
-    const isTimeInRange = (currentMinutes: number, rangeStr: string): boolean => {
-      const parts = rangeStr.split(/to|-/i);
-      if (parts.length !== 2) return false;
-      const start = parseTimeToMinutes(parts[0].trim());
-      const end = parseTimeToMinutes(parts[1].trim());
-      if (start === null || end === null) return false;
-      if (start <= end) {
-        return currentMinutes >= start && currentMinutes <= end;
-      } else {
-        return currentMinutes >= start || currentMinutes <= end;
-      }
-    };
-
-    const inMorning = isTimeInRange(currentMinutes, morningHours);
-    const inEvening = isTimeInRange(currentMinutes, eveningHours);
-
-    if (!inMorning && !inEvening) {
-      return 'closed';
-    }
-    return clinicStatus;
-  }, [clinicStatus, morningHours, eveningHours, currentTime]);
-
-  const loadClinicSchedule = () => {
-    const saved = localStorage.getItem('hb_clinic_schedule');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed.morningHours) setMorningHours(parsed.morningHours);
-        if (parsed.eveningHours) setEveningHours(parsed.eveningHours);
-        if (parsed.status) setClinicStatus(parsed.status);
-        if (parsed.customNotice !== undefined) setCustomNotice(parsed.customNotice);
-      } catch (e) {
-        console.error("Failed to load clinic schedule from localstorage:", e);
-      }
+  const toggleVideo = () => {
+    if (!videoRef.current) return;
+    if (videoRef.current.paused) {
+      videoRef.current.play();
+      setIsVideoPaused(false);
+    } else {
+      videoRef.current.pause();
+      setIsVideoPaused(true);
     }
   };
 
-  React.useEffect(() => {
-    loadClinicSchedule();
-    window.addEventListener('storage', loadClinicSchedule);
-    
-    return () => {
-      window.removeEventListener('storage', loadClinicSchedule);
-    };
-  }, []);
+  const scrollTo = (id: string) => {
+    setMobileOverlayOpen(false);
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
-  // Handle patient prescription search
-  const handlePatientSearch = async (e: React.FormEvent) => {
+  const handleBookingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const queryStr = searchQuery.trim().toLowerCase();
-    if (!queryStr) {
-      setSearchError('Please enter your Patient ID or Registered Mobile Number.');
+    setBookError(null);
+    if (bookName.trim().length < 2) {
+      setBookError('Please enter your full name.');
       return;
     }
+    if (bookPhone.replace(/\D/g, '').length < 10) {
+      setBookError('Please enter a valid 10-digit phone number.');
+      return;
+    }
+    setBookConfirmed(true);
+  };
 
+  const handlePatientSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) {
+      setSearchError('Enter your Patient ID or Mobile Number.');
+      return;
+    }
     setSearching(true);
     setSearchError(null);
     setSearched(true);
-    setSelectedRx(null);
-    setSearchResults([]);
-
-    try {
-      // Fetch directly from Google Sheets Web App endpoint
-      const gsheetsUrl = `https://script.google.com/macros/s/AKfycbwin877dfuTnQuvzaSifRtDBtkqbsUG7ULF2RxwJH9-t65AUOC9QAs_quXTgPdmncJW/exec`;
-      
-      try {
-        const response = await fetch(gsheetsUrl);
-        if (response.ok) {
-          const resData = await response.json();
-          if (Array.isArray(resData)) {
-            const mappedData: Prescription[] = resData.map((item: any) => ({
-              prescriptionId: item.PrescriptionID || '',
-              patientId: item.PatientID || '',
-              patientName: item.PatientName || '',
-              mobile: String(item.Mobile || ''),
-              age: Number(item.Age || 0),
-              gender: item.Gender || 'Male',
-              date: item.Date ? item.Date.split('T')[0] : '',
-              pd: String(item.PD || ''),
-              advice: item.Advice ? item.Advice.split(',').map((s: string) => s.trim()) : [],
-              notes: item.Notes || '',
-              frameName: item.FrameName || '',
-              lensType: item.LensType || '',
-              orderStatus: item.DeliveryStatus || '',
-              rightEyeData: {
-                distance: { sph: String(item.RESPH || ''), cyl: String(item.RECYL || ''), axis: String(item.REAXIS || ''), vision: item.REVision || '' },
-                near: { sph: '', cyl: '', axis: '', vision: item.RENearVision || '' },
-                add: String(item.REAdd || '')
-              },
-              leftEyeData: {
-                distance: { sph: String(item.LESPH || ''), cyl: String(item.LECYL || ''), axis: String(item.LEAXIS || ''), vision: item.LEVision || '' },
-                near: { sph: '', cyl: '', axis: '', vision: item.LENearVision || '' },
-                add: String(item.LEAdd || '')
-              }
-            }));
-            
-            const filteredGSheets = mappedData.filter(rx => 
-              (rx.patientId && String(rx.patientId).toLowerCase().includes(queryStr)) || 
-              (rx.mobile && String(rx.mobile).replace(/\D/g, '').includes(queryStr.replace(/\D/g, ''))) ||
-              (rx.patientName && String(rx.patientName).toLowerCase().includes(queryStr))
-            );
-
-            // Update cache as well
-            setCachedRecords(mappedData);
-
-            setSearchResults(filteredGSheets);
-            if (filteredGSheets.length === 0) {
-              setSearchError('No matching diagnostic registers found in Google Sheets. Double-check your ID or mobile phone.');
-            } else {
-              setSelectedRx(null);
-            }
-            setSearching(false);
-            return; // Successfully retrieved from GSheets!
-          }
-        }
-      } catch (gsheetsErr) {
-        console.warn("Direct Google Sheets fetch failed or blocked by CORS. Falling back to clinical database...", gsheetsErr);
-      }
-
-      // Fallback: Query local storage database
-      const demoRxStr = localStorage.getItem('hb_demo_prescriptions') || '[]';
-      const list = JSON.parse(demoRxStr) as Prescription[];
-      const filtered = list.filter(rx => 
-        (rx.patientId && String(rx.patientId).toLowerCase().includes(queryStr)) || 
-        (rx.mobile && String(rx.mobile).replace(/\D/g, '').includes(queryStr.replace(/\D/g, ''))) ||
-        (rx.patientName && String(rx.patientName).toLowerCase().includes(queryStr))
-      );
-      setSearchResults(filtered);
-      if (filtered.length === 0) {
-        setSearchError('No matching diagnostic registers found. Double-check your ID or mobile phone.');
-      } else {
-        // Set selectedRx to null so patient lists are shown and the user clicks to open
-        setSelectedRx(null);
-      }
-    } catch (err: any) {
-      console.error("Lookup diagnostics failed", err);
-      setSearchError('Secure registry channel timed out. Please try again.');
-    } finally {
-      setSearching(false);
-    }
+    const records: Prescription[] = cachedRecords || JSON.parse(localStorage.getItem('hb_demo_prescriptions') || '[]');
+    const filtered = records.filter(
+      (rx) =>
+        (rx.patientId && String(rx.patientId).toLowerCase().includes(q)) ||
+        (rx.mobile && String(rx.mobile).replace(/\D/g, '').includes(q.replace(/\D/g, ''))) ||
+        (rx.patientName && String(rx.patientName).toLowerCase().includes(q))
+    );
+    setSearchResults(filtered);
+    if (filtered.length === 0) setSearchError('No matching clinical records found.');
+    setSearching(false);
   };
 
+  const navItems = [
+    { id: 'services', label: 'Services' },
+    { id: 'eyewear', label: 'Eyewear' },
+    { id: 'experience', label: 'Experience' },
+    { id: 'doctor', label: 'Optometrist' },
+    { id: 'gallery', label: 'Gallery' },
+    { id: 'visit', label: 'Visit Us' },
+  ];
+
+  const serifStyle = { fontFamily: "'Cormorant Garamond', 'Playfair Display', Georgia, serif" };
+
   return (
-    <div 
-      className="min-h-screen bg-transparent font-sans text-slate-900 select-text relative overflow-x-hidden"
+    <div
+      className="min-h-screen bg-[var(--ivory)] text-[var(--ink)] selection:bg-[var(--navy)] selection:text-white"
+      style={{ fontFamily: "'Inter', sans-serif" }}
     >
-      {/* Ambient Glassmorphism Background Mesh */}
-      <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
-        <div className="absolute -top-32 -left-24 w-120 h-120 rounded-full bg-teal-500/7 blur-[140px] animate-orb-float" />
-        <div className="absolute bottom-1/4 -right-24 w-104 h-104 rounded-full bg-slate-400/10 blur-[140px] animate-orb-float" style={{ animationDelay: '-6s' }} />
-      </div>
+      {/* 1. Minimal Transparent-to-Ivory Navbar */}
+      <header
+        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-400 ${
+          isScrolled
+            ? 'bg-[var(--ivory)]/95 backdrop-blur-md border-b border-[var(--line)] text-[var(--ink)]'
+            : 'bg-transparent text-white'
+        }`}
+      >
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 h-20 flex items-center justify-between gap-6">
+          {/* Logo Left */}
+          <a
+            href="#hero"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollTo('hero');
+            }}
+            className="flex items-center gap-3 shrink-0"
+          >
+            <img
+              src="/hima-logo.png"
+              alt="Hima Bindu Eye Testing Center & Opticals"
+              className="w-9 h-9 object-contain rounded-sm bg-[var(--navy-deep)] p-1"
+            />
+            <div>
+              <span className="block text-lg tracking-tight font-medium leading-none" style={serifStyle}>
+                Hima Bindu
+              </span>
+              <span className={`block text-[9px] uppercase tracking-[0.22em] mt-1 ${isScrolled ? 'text-[var(--muted)]' : 'text-white/75'}`}>
+                Opticals &amp; Eye Care
+              </span>
+            </div>
+          </a>
 
-      {/* Floating Luxury Glassmorphism Top Menu Bar */}
-      <header className="fixed top-0 left-0 right-0 z-50 pt-2.5 sm:pt-3.5 px-3 sm:px-6 pointer-events-none">
-        <div
-          className={`pointer-events-auto max-w-7xl mx-auto rounded-2xl px-3.5 py-2 md:px-5 md:py-2.5 relative overflow-hidden transition-all duration-500 border ${
-            isScrolled
-              ? 'bg-slate-950/82 backdrop-blur-2xl saturate-180 border-white/20 shadow-[0_18px_50px_rgba(2,6,23,0.45),inset_0_1px_0_rgba(255,255,255,0.22)]'
-              : 'bg-slate-950/70 backdrop-blur-2xl saturate-180 border-white/15 shadow-[0_10px_35px_rgba(2,6,23,0.32),inset_0_1px_0_rgba(255,255,255,0.16)]'
-          }`}
-        >
-          {/* Subtle Top Specular Sheen */}
-          <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-white/35 to-transparent pointer-events-none" />
+          {/* Links Centre */}
+          <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-7">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollTo(item.id)}
+                className={`text-xs uppercase tracking-[0.18em] font-medium pb-1 border-b border-transparent hover:border-[var(--champagne)] transition cursor-pointer ${
+                  isScrolled ? 'text-[var(--ink)]' : 'text-white/90 hover:text-white'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
 
-          <div className="flex items-center justify-between gap-3 relative z-10">
-            {/* Brand Logo */}
+          {/* Right CTA + Staff Portal + Mobile Menu */}
+          <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => handleNavClick('hero-top')}
-              className="flex items-center gap-3 text-left cursor-pointer group shrink-0"
+              onClick={onNavigateToLogin}
+              className={`hidden sm:inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] font-medium px-3 py-2 rounded-sm border transition cursor-pointer ${
+                isScrolled
+                  ? 'border-[var(--line)] text-[var(--muted)] hover:text-[var(--ink)]'
+                  : 'border-white/25 text-white/85 hover:text-white'
+              }`}
             >
-              <div className="relative">
-                <div className="absolute -inset-0.5 bg-linear-to-r from-amber-400/40 to-teal-400/40 rounded-xl blur-sm opacity-60 group-hover:opacity-100 transition-opacity" />
-                <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden flex items-center justify-center bg-slate-900/90 border border-white/20 p-1 shadow-inner">
-                  <img src="/hima-logo.png" alt="Himabindhu Eye Testing Logo" className="w-full h-full object-contain scale-[1.25] pointer-events-none select-none drop-shadow-[0_0_8px_rgba(255,255,255,0.35)]" />
-                </div>
-              </div>
-              <div className="space-y-0.5">
-                <h1 className="text-sm sm:text-lg md:text-xl font-black text-transparent bg-clip-text bg-linear-to-r from-white via-slate-100 to-amber-200 font-serif leading-none tracking-[0.16em] select-none">
-                  HIMABINDHU
-                </h1>
-                <p className="text-[8px] sm:text-[9.5px] font-extrabold text-amber-400/90 tracking-[0.22em] uppercase block leading-none">
-                  Eye Testing & Opticals
-                </p>
-              </div>
+              <Lock className="w-3 h-3" />
+              Staff
             </button>
-
-            {/* Center Segmented Glass Menu Tabs (Desktop) */}
-            <nav
-              aria-label="Primary Navigation"
-              className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-white/6 backdrop-blur-xl border border-white/12 shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)]"
+            <button
+              type="button"
+              onClick={() => scrollTo('visit')}
+              className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-5 rounded-full bg-[var(--navy)] hover:bg-[var(--navy-deep)] text-white text-xs uppercase tracking-[0.15em] font-medium transition cursor-pointer"
             >
-              {navTabs.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeNavTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => handleNavClick(tab.id)}
-                    className={`relative px-4 py-1.5 rounded-full text-xs font-bold tracking-wide transition-colors duration-200 flex items-center gap-1.5 cursor-pointer ${
-                      isActive
-                        ? 'text-white'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="homeActiveNavPill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-full bg-white/16 border border-white/25 shadow-[0_4px_14px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.28)]"
-                      />
-                    )}
-                    <Icon className={`w-3.5 h-3.5 relative z-10 transition-colors ${isActive ? 'text-amber-300' : 'text-slate-400'}`} />
-                    <span className="relative z-10">{tab.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            {/* Right Actions: Live Clinic Status + Staff Portal + Mobile Menu Toggle */}
-            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => handleNavClick('timings')}
-                title="View Clinic Timings & Status"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/8 hover:bg-white/14 border border-white/12 text-[10px] font-extrabold uppercase tracking-wider text-slate-200 transition cursor-pointer"
-              >
-                <span className={`w-2 h-2 rounded-full ${
-                  activeDisplayStatus === 'open'
-                    ? 'bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]'
-                    : activeDisplayStatus === 'half-day'
-                    ? 'bg-amber-400'
-                    : 'bg-rose-400'
-                }`} />
-                <span>{activeDisplayStatus === 'open' ? 'Open' : activeDisplayStatus === 'half-day' ? 'Half Day' : 'Closed'}</span>
-              </button>
-
-              <button 
-                onClick={onNavigateToLogin}
-                className="px-3.5 py-2 sm:px-4.5 sm:py-2 bg-white hover:bg-slate-100 text-slate-950 rounded-xl text-xs font-extrabold tracking-wide hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 flex items-center gap-1.5 shadow-[0_4px_18px_rgba(255,255,255,0.18)] border border-white cursor-pointer"
-              >
-                <Lock className="w-3.5 h-3.5 text-teal-700" />
-                <span>Staff Portal</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen((prev) => !prev)}
-                aria-label="Toggle Menu"
-                className="lg:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white shadow-sm transition cursor-pointer"
-              >
-                {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Smooth Scroll Progress Hairline */}
-          <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/5 pointer-events-none">
-            <div
-              className="h-full bg-linear-to-r from-teal-400 to-teal-200 transition-[width] duration-200 ease-out"
-              style={{ width: `${scrollProgress}%` }}
-            />
+              Book Appointment
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileOverlayOpen(true)}
+              aria-label="Open full-screen navigation menu"
+              className={`lg:hidden p-2.5 rounded-sm border cursor-pointer ${
+                isScrolled ? 'border-[var(--line)] text-[var(--ink)]' : 'border-white/25 text-white'
+              }`}
+            >
+              <Menu className="w-5 h-5" />
+            </button>
           </div>
         </div>
-
-        {/* Mobile Frosted Glass Dropdown Menu */}
-        <AnimatePresence>
-          {mobileNavOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -10, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.98 }}
-              transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="pointer-events-auto lg:hidden max-w-7xl mx-auto mt-2 rounded-2xl bg-slate-950/88 backdrop-blur-2xl saturate-180 border border-white/15 shadow-[0_20px_50px_rgba(2,6,23,0.55),inset_0_1px_0_rgba(255,255,255,0.16)] p-2.5 space-y-1"
-            >
-              {navTabs.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeNavTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => handleNavClick(tab.id)}
-                    className={`w-full px-4 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer ${
-                      isActive
-                        ? 'bg-white/15 border border-white/25 text-white shadow-md'
-                        : 'text-slate-300 hover:bg-white/8 hover:text-white border border-transparent'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon className={`w-4 h-4 ${isActive ? 'text-amber-300' : 'text-slate-400'}`} />
-                      {tab.label}
-                    </span>
-                    <ArrowRight className={`w-3.5 h-3.5 ${isActive ? 'text-amber-300' : 'text-slate-500'}`} />
-                  </button>
-                );
-              })}
-            </motion.div>
-          )}
-        </AnimatePresence>
       </header>
 
-      <section id="hero-top" className="relative overflow-hidden text-white pt-24 pb-16 px-4 sm:pt-32 sm:pb-28 sm:px-6 border-b border-teal-950">
-        {/* Background Video with image fallback poster */}
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover z-0 filter brightness-[0.45] scale-110 origin-center"
-          poster="/eye_testing_bg.png"
+      {/* Full-Screen Mobile Overlay Menu */}
+      {mobileOverlayOpen && (
+        <div className="fixed inset-0 z-50 bg-[var(--navy-deep)] text-white flex flex-col justify-between p-6">
+          <div className="flex items-center justify-between">
+            <span className="text-xl font-medium" style={serifStyle}>Hima Bindu</span>
+            <button
+              type="button"
+              onClick={() => setMobileOverlayOpen(false)}
+              aria-label="Close navigation menu"
+              className="p-2.5 border border-white/25 rounded-sm cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <nav className="flex flex-col gap-5 my-auto">
+            {navItems.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollTo(item.id)}
+                className="text-left text-3xl font-normal flex items-baseline gap-4 text-white/90 hover:text-[var(--champagne)] transition cursor-pointer"
+                style={serifStyle}
+              >
+                <span className="text-xs font-sans text-[var(--champagne)] tracking-widest">0{idx + 1}</span>
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          <div className="flex flex-wrap gap-3 pt-6 border-t border-white/15">
+            <button
+              type="button"
+              onClick={() => scrollTo('visit')}
+              className="flex-1 min-h-[44px] rounded-full bg-[var(--champagne)] text-[var(--navy-deep)] text-xs uppercase tracking-[0.16em] font-semibold cursor-pointer"
+            >
+              Book Appointment
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOverlayOpen(false);
+                onNavigateToLogin();
+              }}
+              className="px-5 min-h-[44px] rounded-full border border-white/25 text-xs uppercase tracking-[0.16em] cursor-pointer"
+            >
+              Staff Portal
+            </button>
+          </div>
+        </div>
+      )}
+
+      <main>
+        {/* 2. CINEMATIC VIDEO HERO WITH HOTEL-STYLE BOOKING BAR */}
+        <section
+          id="hero"
+          className="relative min-h-screen flex flex-col justify-end pb-8 sm:pb-12 pt-32 px-5 sm:px-8 overflow-hidden bg-[var(--navy-deep)] text-white"
         >
-          <source src="/eye_testing_video.mp4" type="video/mp4" />
-          Your browser does not support the video tag.
-        </video>
+          <img
+            src="/eye_testing_bg.png"
+            alt="Hima Bindu Eye Testing Center & Opticals boutique interior — Replace with clinic photo if needed"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          {allowVideo && (
+            <video
+              ref={videoRef}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              poster="/eye_testing_bg.png"
+              className="absolute inset-0 w-full h-full object-cover"
+            >
+              <source src="/eye_testing_video.mp4" type="video/mp4" />
+            </video>
+          )}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: 'linear-gradient(180deg, rgba(15,31,77,0.55) 0%, rgba(15,31,77,0.68) 55%, rgba(15,31,77,0.92) 100%)',
+            }}
+          />
 
-        {/* Ambient colored lights */}
-        <div className="absolute top-0 left-0 w-full h-full bg-slate-950/50 z-0 pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none translate-x-1/3 translate-y-1/3 z-0" />
-        <div className="absolute top-0 left-0 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none -translate-x-1/3 -translate-y-1/3 z-0" />
-        
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-          {/* Left Column: Copy & Actions */}
-          <motion.div 
-            initial={{ opacity: 0, x: -35 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="lg:col-span-7 space-y-5 text-center lg:text-left"
-          >
-            <span className="inline-flex items-center gap-2 px-3 py-1 bg-amber-500/20 border border-amber-500/30 rounded-full text-[10px] md:text-xs font-black uppercase tracking-widest text-amber-450 shadow-inner">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
-              Advanced Refraction Clinic
-            </span>
-            
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black font-serif leading-tight tracking-wide text-transparent bg-clip-text bg-linear-to-r from-white via-slate-100 to-amber-200">
-              PRECISION VISION CARE <br />
-              <span className="text-amber-500">EXPERT CLINICAL Refraction</span>
-            </h2>
-            
-            <p className="text-slate-300 text-xs md:text-sm leading-relaxed max-w-xl mx-auto lg:mx-0 font-medium">
-              Himabindhu Eye Testing & Opticals offers high-precision diagnostic services under the expert care of M. Nagaraja Achari. Combining advanced computerized eye exam technology with decades of clinical experience, we assure absolutely precise prescriptions and the perfect lens styling for your eyes.
-            </p>
-            
-            <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-4">
-              <a 
-                href="#prescription-finder" 
-                className="px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs md:text-sm font-extrabold shadow-lg shadow-amber-600/20 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2"
+          <div className="relative z-10 max-w-[1280px] mx-auto w-full space-y-10">
+            <div className="max-w-3xl space-y-5">
+              <p className="text-[11px] uppercase tracking-[0.26em] text-[var(--champagne)] font-medium">
+                Eye Testing Centre &amp; Opticals, Dharmavaram
+              </p>
+              <h1
+                className="font-normal leading-[1.06] tracking-[-0.02em] text-white"
+                style={{ ...serifStyle, fontSize: 'clamp(2.6rem, 5.5vw, 5rem)' }}
               >
-                <Search className="w-4 h-4" />
-                Find My Prescription
-              </a>
-              <a 
-                href="#services" 
-                className="px-6 py-3 bg-white/12 hover:bg-white/20 backdrop-blur-xl border border-white/25 text-white rounded-xl text-xs md:text-sm font-extrabold transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg"
+                Clear Vision, Beautifully Cared For
+              </h1>
+              <p className="text-base sm:text-lg text-white/85 max-w-xl font-normal leading-relaxed">
+                Quiet clinical precision meets curated eyewear in Dharmavaram — computerized eye testing, calm consultations, and crafted spectacles.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <button
+                  type="button"
+                  onClick={() => scrollTo('visit')}
+                  className="min-h-[48px] px-7 rounded-full bg-[var(--navy)] hover:bg-blue-800 border border-white/25 text-white text-xs uppercase tracking-[0.16em] font-medium transition cursor-pointer"
+                >
+                  Book Eye Test
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTo('eyewear')}
+                  className="min-h-[48px] px-7 rounded-full bg-transparent hover:bg-white/10 border border-white/45 text-white text-xs uppercase tracking-[0.16em] font-medium transition cursor-pointer"
+                >
+                  Explore Eyewear
+                </button>
+              </div>
+            </div>
+
+            {/* Slim Apart-Hotel Style Booking Bar */}
+            <div className="bg-[var(--ivory)] text-[var(--ink)] rounded-sm border border-[var(--line)] shadow-xl p-4 sm:p-5">
+              {bookConfirmed ? (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-1">
+                  <div className="flex items-center gap-3">
+                    <span className="w-8 h-8 rounded-full bg-green-100 text-[var(--cta)] flex items-center justify-center">
+                      <Check className="w-4 h-4" />
+                    </span>
+                    <p className="text-sm">
+                      Thank you, <strong>{bookName}</strong>. Your request for <strong>{bookService}</strong>
+                      {bookDate ? ` on ${bookDate}` : ''} is noted. We will reach out on <strong>{bookPhone}</strong>.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setBookConfirmed(false)}
+                    className="text-xs uppercase tracking-[0.16em] text-[var(--navy)] font-semibold cursor-pointer"
+                  >
+                    Modify
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleBookingSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                  <div className="lg:col-span-3">
+                    <label htmlFor="hero-name" className="block text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] mb-1">
+                      Patient Name
+                    </label>
+                    <input
+                      id="hero-name"
+                      type="text"
+                      required
+                      value={bookName}
+                      onChange={(e) => setBookName(e.target.value)}
+                      placeholder="Full name"
+                      className="w-full min-h-[44px] px-3 bg-white border border-[var(--line)] rounded-sm text-sm focus:outline-none focus:border-[var(--champagne)]"
+                    />
+                  </div>
+                  <div className="lg:col-span-2">
+                    <label htmlFor="hero-phone" className="block text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] mb-1">
+                      Phone
+                    </label>
+                    <input
+                      id="hero-phone"
+                      type="tel"
+                      required
+                      value={bookPhone}
+                      onChange={(e) => setBookPhone(e.target.value)}
+                      placeholder="10-digit mobile"
+                      className="w-full min-h-[44px] px-3 bg-white border border-[var(--line)] rounded-sm text-sm focus:outline-none focus:border-[var(--champagne)]"
+                    />
+                  </div>
+                  <div className="lg:col-span-3">
+                    <label htmlFor="hero-service" className="block text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] mb-1">
+                      Service
+                    </label>
+                    <select
+                      id="hero-service"
+                      value={bookService}
+                      onChange={(e) => setBookService(e.target.value)}
+                      className="w-full min-h-[44px] px-3 bg-white border border-[var(--line)] rounded-sm text-sm focus:outline-none focus:border-[var(--champagne)]"
+                    >
+                      {editorialServices.map((s) => (
+                        <option key={s.num} value={s.title}>
+                          {s.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="lg:col-span-2">
+                    <label htmlFor="hero-date" className="block text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] mb-1">
+                      Preferred Date
+                    </label>
+                    <input
+                      id="hero-date"
+                      type="date"
+                      value={bookDate}
+                      onChange={(e) => setBookDate(e.target.value)}
+                      className="w-full min-h-[44px] px-3 bg-white border border-[var(--line)] rounded-sm text-sm focus:outline-none focus:border-[var(--champagne)]"
+                    />
+                  </div>
+                  <div className="lg:col-span-2">
+                    <button
+                      type="submit"
+                      className="w-full min-h-[44px] rounded-full bg-[var(--navy)] hover:bg-[var(--navy-deep)] text-white text-xs uppercase tracking-[0.16em] font-medium transition cursor-pointer"
+                    >
+                      Book Now
+                    </button>
+                  </div>
+                  {bookError && <p className="sm:col-span-2 lg:col-span-12 text-xs text-rose-700">{bookError}</p>}
+                </form>
+              )}
+            </div>
+          </div>
+
+          {allowVideo && (
+            <button
+              type="button"
+              onClick={toggleVideo}
+              aria-label={isVideoPaused ? 'Play hero video' : 'Pause hero video'}
+              className="absolute top-24 right-6 z-20 p-2.5 rounded-full bg-black/35 hover:bg-black/55 border border-white/25 text-white transition cursor-pointer"
+            >
+              {isVideoPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+            </button>
+          )}
+        </section>
+
+        {/* 3. INTRO / PHILOSOPHY */}
+        <section className="py-16 md:py-28 px-5 sm:px-8 border-b border-[var(--line)]">
+          <div className="max-w-[1280px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-7 space-y-6 reveal-on-scroll">
+              <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--champagne)] font-medium">
+                Our Philosophy
+              </p>
+              <h2
+                className="font-normal leading-[1.15] tracking-[-0.015em] text-[var(--ink)]"
+                style={{ ...serifStyle, fontSize: 'clamp(2rem, 4vw, 3.25rem)' }}
               >
-                Our Services
-              </a>
+                An unhurried space where clinical eye care feels calm, personal, and reassuring.
+              </h2>
+              <p className="text-base text-[var(--muted)] max-w-xl leading-relaxed">
+                At Hima Bindu Eye Testing Center &amp; Opticals in Dharmavaram, we believe an eye check-up should never feel rushed. Every visit pairs calibrated computerized diagnostics with attentive guidance for families, children, and seniors.
+              </p>
+              <p className="text-xs text-[var(--muted)] tracking-wide">మీ కళ్ళ ఆరోగ్యం మా బాధ్యత</p>
             </div>
-          </motion.div>
-
-          {/* Right Column: Clean Professional Telugu Typography in Frosted Glass */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut", delay: 0.4 }}
-            className="lg:col-span-5 flex flex-col justify-center text-center space-y-4 font-telugu glass-dark p-6 sm:p-8 rounded-3xl"
-          >
-            <h3 
-              className="text-4xl sm:text-5xl md:text-7xl font-black leading-none tracking-wider select-none bg-linear-to-r from-white via-amber-100 to-amber-400 bg-clip-text text-transparent filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
-              style={{ fontFamily: "'Ramabhadra', sans-serif", fontWeight: 900 }}
-            >
-              హిమబిందు
-            </h3>
-            
-            <div className="h-0.5 bg-linear-to-r from-transparent via-amber-400 to-transparent my-2 max-w-xs mx-auto w-full"></div>
-            
-            <p 
-              className="text-2xl sm:text-3xl md:text-4xl font-black tracking-wider select-none bg-linear-to-r from-amber-200 to-white bg-clip-text text-transparent filter drop-shadow-[0_2px_6px_rgba(0,0,0,0.4)]"
-              style={{ fontFamily: "'Ramabhadra', sans-serif", fontWeight: 900 }}
-            >
-              ఐ టెస్టింగ్ & ఆప్టికల్స్
-            </p>
-            
-            <p 
-              className="text-xs sm:text-sm md:text-base text-white leading-relaxed max-w-md mx-auto font-extrabold select-none tracking-wide filter drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]"
-              style={{ fontFamily: "'Ramabhadra', sans-serif", letterSpacing: '0.03em' }}
-            >
-              కంప్యూటరైజ్డ్ నేత్ర పరీక్షా కేంద్రం మరియు కాంటాక్ట్ లెన్స్ క్లినిక్
-            </p>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Features/Stats Section */}
-      <section className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 px-6 -mt-10 relative z-20">
-        <div className="glass-card-strong p-6 rounded-2xl flex items-start gap-4 hover:-translate-y-1 transition-transform duration-300">
-          <div className="p-3 bg-teal-500/12 border border-teal-500/25 rounded-xl text-teal-800 shrink-0 backdrop-blur-md">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
-          <div>
-            <h4 className="font-extrabold text-slate-900 text-sm">Certified Diagnostics</h4>
-            <p className="text-slate-600 text-xs mt-1 leading-relaxed">Administered by experienced Optometrist M. Nagaraja Achari (DOA, Reg No. 73/001412).</p>
-          </div>
-        </div>
-        <div className="glass-card-strong p-6 rounded-2xl flex items-start gap-4 hover:-translate-y-1 transition-transform duration-300">
-          <div className="p-3 bg-amber-500/12 border border-amber-500/25 rounded-xl text-amber-800 shrink-0 backdrop-blur-md">
-            <Glasses className="w-6 h-6" />
-          </div>
-          <div>
-            <h4 className="font-extrabold text-slate-900 text-sm">Designer Gallery</h4>
-            <p className="text-slate-600 text-xs mt-1 leading-relaxed">Wide range of branded lenses, designer frames, progressive lenses, and quality contact lenses.</p>
-          </div>
-        </div>
-        <div className="glass-card-strong p-6 rounded-2xl flex items-start gap-4 hover:-translate-y-1 transition-transform duration-300">
-          <div className="p-3 bg-emerald-500/12 border border-emerald-500/25 rounded-xl text-emerald-800 shrink-0 backdrop-blur-md">
-            <Activity className="w-6 h-6" />
-          </div>
-          <div>
-            <h4 className="font-extrabold text-slate-900 text-sm">Computerised Precision</h4>
-            <p className="text-slate-600 text-xs mt-1 leading-relaxed">Advanced automated refraction testing to ensure absolutely accurate power descriptions.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Interactive Prescription Finder Section */}
-      <section id="prescription-finder" className="scroll-mt-24 max-w-3xl mx-auto py-10 px-4 sm:py-20 sm:px-6">
-        <div className="glass-card-strong rounded-3xl overflow-hidden">
-          <div className="p-6 bg-slate-950/85 backdrop-blur-xl text-white flex items-center justify-between border-b border-white/15">
-            <div className="flex items-center gap-3">
-              <FileText className="w-5 h-5 text-amber-300" />
-              <h3 className="font-extrabold text-sm uppercase tracking-wider">Patient Rx Finder Portal</h3>
+            <div className="lg:col-span-5 reveal-on-scroll">
+              <div className="overflow-hidden rounded-sm border border-[var(--line)]">
+                <img
+                  src="/clinic_slit_lamp_2.jpg"
+                  alt="Calm clinical eye examination room — Replace with clinic photo if needed"
+                  loading="lazy"
+                  className="w-full h-80 sm:h-96 object-cover hover:scale-[1.03] transition-transform duration-700"
+                />
+              </div>
             </div>
           </div>
+        </section>
 
-          <div className="p-6 md:p-8 space-y-6">
-            <div className="space-y-2">
-              <h4 className="text-lg font-black text-slate-900 font-serif">Retrieve Your Clinical Records</h4>
-              <p className="text-slate-555 text-xs leading-relaxed">
-                Enter your unique Patient ID (e.g., <span className="font-mono font-bold bg-slate-100 px-1 py-0.5 rounded text-slate-900">HB-2026-1001</span>) or registered mobile number to view and download your official diagnostic prescription in real-time.
+        {/* 4. COMPREHENSIVE EYE TESTING & OPTICAL CARE (Editorial List 01-06 + Hover Image Preview) */}
+        <section id="services" className="scroll-mt-20 py-16 md:py-28 px-5 sm:px-8 bg-[var(--sand)] border-b border-[var(--line)]">
+          <div className="max-w-[1280px] mx-auto space-y-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[var(--line)] reveal-on-scroll">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--champagne)] font-medium">01 — Services</p>
+                <h2
+                  className="font-normal tracking-[-0.015em] text-[var(--ink)] mt-2"
+                  style={{ ...serifStyle, fontSize: 'clamp(2rem, 3.8vw, 3rem)' }}
+                >
+                  Comprehensive Eye Testing &amp; Optical Care
+                </h2>
+              </div>
+              <p className="text-sm text-[var(--muted)] max-w-md">
+                Hover or focus any service below to preview our Dharmavaram clinic capabilities.
               </p>
             </div>
 
-            <form onSubmit={handlePatientSearch} className="flex flex-col sm:flex-row gap-3">
-              <div className="relative grow">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input 
-                  type="text" 
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+              <div className="lg:col-span-7 divide-y divide-[var(--line)] border-t border-b border-[var(--line)]">
+                {editorialServices.map((srv, idx) => (
+                  <div
+                    key={srv.num}
+                    onMouseEnter={() => setHoveredServiceIdx(idx)}
+                    onFocus={() => setHoveredServiceIdx(idx)}
+                    tabIndex={0}
+                    className="group py-5 flex items-start justify-between gap-6 cursor-pointer focus:outline-none"
+                  >
+                    <div className="flex items-baseline gap-5">
+                      <span className="text-xs font-medium text-[var(--champagne)] tracking-widest">{srv.num}</span>
+                      <div>
+                        <h3
+                          className="text-2xl font-normal text-[var(--ink)] group-hover:text-[var(--navy)] transition-colors"
+                          style={serifStyle}
+                        >
+                          {srv.title}
+                        </h3>
+                        <p className="text-xs text-[var(--muted)] mt-1 max-w-md">{srv.desc}</p>
+                        <p className="text-[11px] text-[var(--muted)]/80 mt-0.5">{srv.te}</p>
+                      </div>
+                    </div>
+                    <a
+                      href={`https://wa.me/${CLINIC_PHONE_RAW}?text=${encodeURIComponent(`Hello, I would like to enquire about ${srv.title}.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[44px] inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.16em] text-[var(--navy)] border-b border-transparent group-hover:border-[var(--champagne)] shrink-0"
+                    >
+                      Enquire <ArrowRight className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                ))}
+              </div>
+
+              {/* Sticky Image Preview on Desktop */}
+              <div className="hidden lg:block lg:col-span-5 sticky top-28">
+                <div className="overflow-hidden rounded-sm border border-[var(--line)] bg-[var(--ivory)]">
+                  <img
+                    src={editorialServices[hoveredServiceIdx].image}
+                    alt={editorialServices[hoveredServiceIdx].title}
+                    className="w-full h-[420px] object-cover transition-opacity duration-300"
+                  />
+                  <div className="p-4 border-t border-[var(--line)] flex items-center justify-between">
+                    <span className="text-xs uppercase tracking-[0.18em] text-[var(--muted)]">
+                      {editorialServices[hoveredServiceIdx].num} — {editorialServices[hoveredServiceIdx].title}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. EYEWEAR COLLECTION (Asymmetric Masonry Grid) */}
+        <section id="eyewear" className="scroll-mt-20 py-16 md:py-28 px-5 sm:px-8 border-b border-[var(--line)]">
+          <div className="max-w-[1280px] mx-auto space-y-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 reveal-on-scroll">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--champagne)] font-medium">02 — Eyewear Boutique</p>
+                <h2
+                  className="font-normal tracking-[-0.015em] text-[var(--ink)] mt-2"
+                  style={{ ...serifStyle, fontSize: 'clamp(2rem, 3.8vw, 3rem)' }}
+                >
+                  Optical Collections in Dharmavaram
+                </h2>
+              </div>
+              <p className="text-sm text-[var(--muted)] max-w-md">
+                Select any collection to inspect frame silhouettes curated for comfort and clarity.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+              {eyewearMasonry.map((item) => (
+                <button
+                  key={item.title}
+                  type="button"
+                  onClick={() => onSelectFrameType(item.id)}
+                  className={`group relative overflow-hidden rounded-sm border border-[var(--line)] bg-white text-left cursor-pointer ${item.span}`}
+                >
+                  <img
+                    src={item.image}
+                    alt={`${item.title} eyewear at Hima Bindu Opticals Dharmavaram`}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                  <div
+                    className="absolute inset-0 pointer-events-none"
+                    style={{ background: 'linear-gradient(180deg, transparent 40%, rgba(15,31,77,0.85) 100%)' }}
+                  />
+                  <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
+                    <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--champagne)]">{item.sub}</p>
+                    <h3 className="text-2xl font-normal mt-1 flex items-center justify-between" style={serifStyle}>
+                      {item.title}
+                      <ArrowRight className="w-4 h-4 opacity-70 group-hover:translate-x-1 transition-transform" />
+                    </h3>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 6. THE EXPERIENCE (4-Step Horizontal Timeline) */}
+        <section id="experience" className="scroll-mt-20 py-16 md:py-28 px-5 sm:px-8 bg-[var(--sand)] border-b border-[var(--line)]">
+          <div className="max-w-[1280px] mx-auto space-y-14">
+            <div className="text-center max-w-xl mx-auto reveal-on-scroll">
+              <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--champagne)] font-medium">03 — The Experience</p>
+              <h2
+                className="font-normal tracking-[-0.015em] text-[var(--ink)] mt-2"
+                style={{ ...serifStyle, fontSize: 'clamp(2rem, 3.8vw, 3rem)' }}
+              >
+                Four Quiet Steps to Clarity
+              </h2>
+            </div>
+
+            <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+              <div className="hidden lg:block absolute top-5 left-[10%] right-[10%] h-px bg-[var(--champagne)]/60" aria-hidden="true" />
+              {[
+                { step: '01', title: 'Book', desc: 'Reserve a convenient time online or walk in during clinic hours.' },
+                { step: '02', title: 'Test', desc: 'Unhurried computerized refraction and clinical power verification.' },
+                { step: '03', title: 'Select', desc: 'Choose frames and protective lenses guided by our optician.' },
+                { step: '04', title: 'Collect', desc: 'Precision alignment check and ongoing after-sales support.' },
+              ].map((item) => (
+                <div key={item.step} className="relative z-10 space-y-3 reveal-on-scroll">
+                  <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[var(--ivory)] border border-[var(--champagne)] text-xs font-medium text-[var(--navy)]">
+                    {item.step}
+                  </span>
+                  <h3 className="text-2xl font-normal text-[var(--ink)]" style={serifStyle}>
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-[var(--muted)] leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 7. WHY HIMA BINDU */}
+        <section className="py-16 md:py-28 px-5 sm:px-8 border-b border-[var(--line)]">
+          <div className="max-w-[1280px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-5 reveal-on-scroll">
+              <div className="overflow-hidden rounded-sm border border-[var(--line)]">
+                <img
+                  src="/clinic_interior.jpg"
+                  alt="Hima Bindu Opticals interior — Replace with clinic photo if needed"
+                  loading="lazy"
+                  className="w-full h-[460px] object-cover"
+                />
+              </div>
+            </div>
+            <div className="lg:col-span-7 space-y-8 reveal-on-scroll">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--champagne)] font-medium">04 — Why Hima Bindu</p>
+                <h2
+                  className="font-normal tracking-[-0.015em] text-[var(--ink)] mt-2"
+                  style={{ ...serifStyle, fontSize: 'clamp(2rem, 3.8vw, 3rem)' }}
+                >
+                  Clinical Rigour, Boutique Warmth
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                {[
+                  'Calibrated computerized eye testing equipment',
+                  'Patient-first, unhurried optometry consultations',
+                  'Transparent pricing with no hidden lens charges',
+                  'Curated eyewear for children, adults, and seniors',
+                  'Prompt delivery on standard single-vision powers',
+                  'Complimentary frame alignment & after-sales care',
+                ].map((pt, i) => (
+                  <div key={pt} className="pt-4 border-t border-[var(--line)]">
+                    <span className="text-[10px] text-[var(--champagne)] tracking-widest">0{i + 1}</span>
+                    <p className="text-sm font-medium text-[var(--ink)] mt-1">{pt}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 p-6 bg-[var(--sand)] border border-[var(--line)] rounded-sm">
+                <div>
+                  <p className="text-2xl sm:text-3xl font-normal text-[var(--navy)]" style={serifStyle}>[PLACEHOLDER]</p>
+                  <p className="text-[11px] uppercase tracking-wider text-[var(--muted)] mt-1">Years Serving</p>
+                </div>
+                <div>
+                  <p className="text-2xl sm:text-3xl font-normal text-[var(--navy)]" style={serifStyle}>[PLACEHOLDER]</p>
+                  <p className="text-[11px] uppercase tracking-wider text-[var(--muted)] mt-1">Frame Styles</p>
+                </div>
+                <div>
+                  <p className="text-2xl sm:text-3xl font-normal text-[var(--navy)]" style={serifStyle}>[PLACEHOLDER]</p>
+                  <p className="text-[11px] uppercase tracking-wider text-[var(--muted)] mt-1">Patients Cared For</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 8. MEET THE OPTOMETRIST */}
+        <section id="doctor" className="scroll-mt-20 py-16 md:py-28 px-5 sm:px-8 bg-[var(--sand)] border-b border-[var(--line)]">
+          <div className="max-w-[1000px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-10 items-center">
+            <div className="md:col-span-5 reveal-on-scroll">
+              <div className="overflow-hidden rounded-sm border border-[var(--line)] bg-white">
+                <img
+                  src="/doctor_1.jpg"
+                  alt="[PLACEHOLDER: Optometrist portrait — Replace with clinic photo]"
+                  loading="lazy"
+                  className="w-full h-96 object-cover"
+                />
+              </div>
+            </div>
+            <div className="md:col-span-7 space-y-5 reveal-on-scroll">
+              <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--champagne)] font-medium">05 — Chief Optometrist</p>
+              <h2 className="text-3xl sm:text-4xl font-normal text-[var(--ink)]" style={serifStyle}>
+                M. Nagaraja Achari
+              </h2>
+              <p className="text-xs uppercase tracking-[0.18em] text-[var(--navy)] font-medium">
+                DOA, Ophthalmic Optom • Reg. No. 73/001412
+              </p>
+              <blockquote className="text-xl sm:text-2xl italic text-[var(--ink)] leading-relaxed pt-2 border-t border-[var(--line)]" style={serifStyle}>
+                “Every pair of eyes deserves unhurried attention. Accurate refraction and honest frame advice make all the difference in daily comfort.”
+              </blockquote>
+            </div>
+          </div>
+        </section>
+
+        {/* 9. GALLERY WITH LIGHTBOX + PATIENT RX FINDER */}
+        <section id="gallery" className="scroll-mt-20 py-16 md:py-28 px-5 sm:px-8 border-b border-[var(--line)]">
+          <div className="max-w-[1280px] mx-auto space-y-16">
+            <div className="space-y-8">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 reveal-on-scroll">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--champagne)] font-medium">06 — Inside the Clinic</p>
+                  <h2 className="text-3xl sm:text-4xl font-normal text-[var(--ink)] mt-2" style={serifStyle}>
+                    Clinic &amp; Optical Gallery
+                  </h2>
+                </div>
+                <p className="text-xs text-[var(--muted)]">Click any photograph to view full size.</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {galleryItems.map((g) => (
+                  <button
+                    key={g.url}
+                    type="button"
+                    onClick={() => setLightboxItem(g)}
+                    className="group text-left overflow-hidden rounded-sm border border-[var(--line)] bg-white cursor-pointer"
+                  >
+                    <div className="overflow-hidden h-64">
+                      <img
+                        src={g.url}
+                        alt={g.alt}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      />
+                    </div>
+                    <p className="px-4 py-3 text-xs uppercase tracking-[0.16em] text-[var(--muted)] border-t border-[var(--line)]">
+                      {g.caption}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Patient Rx Finder (Preserved Clinic Portal) */}
+            <div id="prescription-finder" className="max-w-2xl mx-auto bg-white border border-[var(--line)] rounded-sm p-6 sm:p-8 space-y-4">
+              <div className="flex items-center gap-2.5 text-[var(--navy)]">
+                <FileText className="w-4 h-4 text-[var(--champagne)]" />
+                <span className="text-xs uppercase tracking-[0.2em] font-semibold">Patient Rx &amp; Spectacles Status</span>
+              </div>
+              <p className="text-sm text-[var(--muted)]">
+                Enter your Patient ID or registered mobile number to view your prescription and delivery status.
+              </p>
+              <form onSubmit={handlePatientSearch} className="flex flex-col sm:flex-row gap-3">
+                <input
+                  type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Patient ID or Mobile Number..."
-                  className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none transition"
+                  className="flex-1 min-h-[44px] px-4 border border-[var(--line)] rounded-sm text-sm focus:outline-none focus:border-[var(--champagne)]"
                 />
-              </div>
-              <button 
-                type="submit"
-                disabled={searching}
-                className="px-6 py-3 bg-slate-900 hover:bg-slate-950 text-white rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 disabled:opacity-50 shrink-0"
-              >
-                {searching ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Searching Registry...
-                  </>
-                ) : (
-                  <>
-                    Search Records
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-            </form>
-
-            {searchError && (
-              <div className="p-4 bg-rose-50 border border-rose-100 rounded-2xl flex items-start gap-3 text-rose-800 text-xs font-semibold">
-                <ShieldAlert className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
-                <p>{searchError}</p>
-              </div>
-            )}
-
-            {searched && searchResults.length > 0 && (
-              <div className="space-y-6 pt-4 border-t border-slate-150">
-                <div className="space-y-2">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Matching Registers ({searchResults.length})</p>
-                  <div className="grid grid-cols-1 gap-2">
-                    {searchResults.map((rx) => (
-                      <button
-                        key={rx.prescriptionId}
-                        onClick={() => setSelectedRx(rx)}
-                        className={`w-full p-4 border rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between text-left transition gap-4 ${
-                          selectedRx?.prescriptionId === rx.prescriptionId 
-                            ? 'border-blue-900 bg-amber-50/25/35 ring-1 ring-amber-500/30' 
-                            : 'border-slate-200 hover:border-slate-300 bg-white'
-                        }`}
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-slate-900 text-xs">{rx.patientName}</span>
-                            <span className="text-[9px] bg-slate-100 text-slate-600 font-mono px-1.5 py-0.5 rounded font-bold uppercase">{rx.patientId}</span>
-                          </div>
-                          <p className="text-[10px] text-slate-450 mt-1 font-medium">
-                            Exam Date: <strong className="text-slate-600 font-bold">{rx.date}</strong> | Phone: <strong className="text-slate-600 font-semibold">{rx.mobile}</strong>
-                          </p>
-                          
-                          {/* Inline Spectacles Ready Status */}
-                          <div className="mt-2 flex flex-wrap gap-2 items-center">
-                            {rx.orderStatus === 'Ready' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-250 rounded text-[9px] font-black uppercase tracking-wider">
-                                🟢 Specs Ready
-                              </span>
-                            ) : rx.orderStatus === 'Crafting' || rx.orderStatus === 'Pending' || (rx.frameName || rx.lensType) ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-700 border border-amber-250 rounded text-[9px] font-black uppercase tracking-wider">
-                                🔴 Crafting
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 text-slate-500 border border-slate-200 rounded text-[9px] font-bold uppercase tracking-wider">
-                                ⚪ No active specs order
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1.5 text-xs font-black text-slate-900 uppercase tracking-wider self-start sm:self-auto">
-                          Select Record
-                          <ArrowRight className="w-4 h-4" />
-                        </div>
-                      </button>
-                    ))}
-                  </div>
+                <button
+                  type="submit"
+                  disabled={searching}
+                  className="min-h-[44px] px-6 rounded-full bg-[var(--navy)] text-white text-xs uppercase tracking-[0.15em] font-medium flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                  Lookup
+                </button>
+              </form>
+              {searchError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  {searchError}
                 </div>
-              </div>
-            )}
-
-            {selectedRx && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-3 sm:p-4 animate-fade-in overflow-hidden">
-                <div className="glass-card-strong rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden transition-all transform scale-100">
-                  
-                  {/* Modal Header */}
-                  <div className="bg-slate-900 text-white p-4 sm:p-5 flex items-center justify-between border-b border-slate-950 shrink-0">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
-                        <FileText className="w-5 h-5 text-amber-400" />
-                      </div>
-                      <div>
-                        <h3 className="font-extrabold text-xs sm:text-sm uppercase tracking-wider text-white">Patient Clinical Registry</h3>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5 font-mono">Rx ID: {selectedRx.prescriptionId} | ID: {selectedRx.patientId}</p>
-                      </div>
-                    </div>
+              )}
+              {searched && searchResults.length > 0 && (
+                <div className="space-y-2 pt-2">
+                  {searchResults.map((rx) => (
                     <button
+                      key={rx.prescriptionId}
                       type="button"
-                      onClick={() => setSelectedRx(null)}
-                      className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white transition flex items-center justify-center font-bold cursor-pointer border border-white/10"
+                      onClick={() => setSelectedRx(rx)}
+                      className="w-full p-3.5 border border-[var(--line)] hover:border-[var(--champagne)] bg-[var(--ivory)] flex items-center justify-between text-left cursor-pointer"
                     >
-                      <X className="w-4 h-4" />
+                      <div>
+                        <p className="text-sm font-medium">{rx.patientName} ({rx.patientId})</p>
+                        <p className="text-xs text-[var(--muted)]">{rx.date} • {rx.orderStatus || 'Checked'}</p>
+                      </div>
+                      <span className="text-xs uppercase tracking-wider text-[var(--navy)]">View Rx →</span>
                     </button>
-                  </div>
-
-                  {/* Modal Scrollable Content */}
-                  <div className="p-4 sm:p-6 overflow-y-auto space-y-6">
-                    {/* Spectacles Order Status Card */}
-                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      <div className="space-y-1.5">
-                        <span className="text-[10px] font-black text-amber-600 uppercase tracking-widest font-mono">
-                          Spectacles Order Status
-                        </span>
-                        <h4 className="text-sm font-bold text-slate-800">
-                          Frame: <span className="text-slate-950 font-extrabold">{selectedRx.frameName || 'No Frame Selected'}</span>
-                        </h4>
-                        <p className="text-[11px] text-slate-500 font-semibold">
-                          Lens: <span className="text-slate-700 font-bold">{selectedRx.lensType || 'No Lens Selected'}</span>
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {selectedRx.orderStatus === 'Ready' ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-250 rounded-xl text-xs font-black uppercase tracking-wider shadow-sm shadow-emerald-50">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                            Ready for Collection
-                          </span>
-                        ) : selectedRx.orderStatus === 'Crafting' || selectedRx.orderStatus === 'Pending' || (selectedRx.frameName || selectedRx.lensType) ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 text-amber-700 border border-amber-250 rounded-xl text-xs font-black uppercase tracking-wider shadow-sm shadow-amber-50">
-                            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                            Crafting / Processing in Progress
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-500 border border-slate-200 rounded-xl text-xs font-black uppercase tracking-wider">
-                            No Active Spectacles Order
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="space-y-3">
-                      <h5 className="font-extrabold text-slate-800 text-xs uppercase tracking-wider">Official Diagnostic Prescription</h5>
-                      <div className="bg-slate-50 border border-slate-200 rounded-3xl p-1 md:p-3 shadow-inner overflow-hidden">
-                        <PrescriptionPDFViewerPanel prescription={selectedRx} hideWhatsApp={true} />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Chief Optometrist & Clinical Director Profile Section */}
-      <section className="bg-transparent py-10 px-4 sm:py-20 sm:px-6 border-t border-white/50">
-        <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
-          {/* Left Column: Bio Photo */}
-          <div className="md:col-span-5 flex justify-center">
-            <div className="w-full max-w-sm aspect-4/3 sm:aspect-square md:h-100 overflow-hidden relative rounded-3xl shadow-2xl border-4 border-white/80 bg-white/40 backdrop-blur-xl p-1.5">
-              {/* Doctor Bio Photo (div with background image to prevent browser-injected Google Lens/Edit buttons) */}
-              <div
-                style={{ backgroundImage: 'url("/doctor_1.jpg")' }}
-                role="img"
-                aria-label="M. Nagaraja Achari (Chief Optometrist)"
-                className="w-full h-full bg-cover bg-center rounded-2xl animate-fade-in pointer-events-none select-none"
-              />
-            </div>
-          </div>
-
-          {/* Right Column: Bio Details */}
-          <div className="md:col-span-7 space-y-6">
-            <div className="space-y-2">
-              <span className="px-3.5 py-1 bg-amber-500/15 text-amber-900 border border-amber-400/40 backdrop-blur-md rounded-full text-[10px] font-black uppercase tracking-widest inline-block select-none">
-                Chief Optometrist & Director
-              </span>
-              <h3 className="text-3xl md:text-4xl font-black text-slate-900 font-serif leading-tight">
-                M. Nagaraja Achari
-              </h3>
-              <p className="text-base md:text-lg text-amber-700 font-bold tracking-wide">
-                DOA, Ophthalmic Optom
-              </p>
-            </div>
-            
-            <p className="text-slate-600 text-xs md:text-sm leading-relaxed font-semibold">
-              Himabindhu Eye Testing & Opticals offers high-precision diagnostic services under the expert care of M. Nagaraja Achari. Combining advanced computerized eye exam technology with decades of clinical experience, we assure absolutely precise prescriptions and the perfect lens styling for your eyes.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <div className="flex items-center gap-3 p-3.5 glass-card rounded-2xl">
-                <div className="p-2 bg-amber-500/15 border border-amber-400/30 rounded-xl text-amber-800">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-[10px] font-black text-slate-400 uppercase leading-none">Registration Status</p>
-                  <p className="text-xs font-bold text-slate-800 mt-1">Reg No. 73/001412</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 p-3.5 glass-card rounded-2xl">
-                <div className="p-2 bg-amber-500/15 border border-amber-400/30 rounded-xl text-amber-800">
-                  <Eye className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-[10px] font-black text-slate-400 uppercase leading-none">Diagnostic Specialty</p>
-                  <p className="text-xs font-bold text-slate-800 mt-1">Refraction & Contact Lenses</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Services Section */}
-      <section id="services" className="scroll-mt-24 bg-white/35 backdrop-blur-xl py-10 px-4 sm:py-16 sm:px-6 border-t border-b border-white/60">
-        <div className="max-w-5xl mx-auto space-y-12">
-          <div className="text-center space-y-2">
-            <h3 className="text-2xl font-black text-slate-900 uppercase font-serif">Our Optical Clinic Services</h3>
-            <p className="text-slate-600 text-xs max-w-md mx-auto">Providing quality clinical eye diagnostics and premium spectacles crafting.</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="group relative p-6 glass-card rounded-2xl hover:border-amber-400/70 overflow-hidden cursor-pointer">
-              <div className="absolute top-0 left-0 w-0 h-1 bg-linear-to-r from-amber-500 to-amber-300 group-hover:w-full transition-all duration-350 ease-out" />
-              <h5 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider mb-2 group-hover:text-amber-700 transition-colors duration-250">Computerized Eye Testing</h5>
-              <p className="text-slate-600 text-xs leading-normal">Advanced computerized eye testing for accurate vision assessment and prescription.</p>
-            </div>
-            <div className="group relative p-6 glass-card rounded-2xl hover:border-amber-400/70 overflow-hidden cursor-pointer">
-              <div className="absolute top-0 left-0 w-0 h-1 bg-linear-to-r from-amber-500 to-amber-300 group-hover:w-full transition-all duration-350 ease-out" />
-              <h5 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider mb-2 group-hover:text-amber-700 transition-colors duration-250">Comprehensive Eye Examination</h5>
-              <p className="text-slate-600 text-xs leading-normal">Professional eye examinations to detect vision problems and maintain healthy eyesight.</p>
-            </div>
-            <div className="group relative p-6 glass-card rounded-2xl hover:border-amber-400/70 overflow-hidden cursor-pointer">
-              <div className="absolute top-0 left-0 w-0 h-1 bg-linear-to-r from-amber-500 to-amber-300 group-hover:w-full transition-all duration-350 ease-out" />
-              <h5 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider mb-2 group-hover:text-amber-700 transition-colors duration-250">Spectacles & Frames</h5>
-              <p className="text-slate-600 text-xs leading-normal">Premium spectacle frames and high-quality prescription lenses for all age groups.</p>
-            </div>
-            <div className="group relative p-6 glass-card rounded-2xl hover:border-amber-400/70 overflow-hidden cursor-pointer">
-              <div className="absolute top-0 left-0 w-0 h-1 bg-linear-to-r from-amber-500 to-amber-300 group-hover:w-full transition-all duration-350 ease-out" />
-              <h5 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider mb-2 group-hover:text-amber-700 transition-colors duration-250">Contact Lenses</h5>
-              <p className="text-slate-600 text-xs leading-normal">Comfortable and reliable contact lens solutions with expert guidance.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Clinic Showcase & Luxury Gallery */}
-      <section className="bg-transparent py-10 px-4 sm:py-20 sm:px-6 border-b border-white/50">
-        <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-12">
-          {/* Left Column: Natural luxury description */}
-          <div className="lg:col-span-6 space-y-6">
-            <div className="space-y-2">
-              <span className="px-3.5 py-1 bg-amber-50 text-amber-805 border border-amber-200 rounded-full text-[10px] font-black uppercase tracking-widest inline-block select-none shadow-sm shadow-amber-50">
-                Himabindhu Experience
-              </span>
-              <h3 className="text-3xl md:text-4xl font-black text-slate-900 font-serif leading-tight">
-                Where Vision Precision Meets Luxury Eyewear
-              </h3>
-            </div>
-            
-            <p className="text-slate-600 text-xs md:text-sm leading-relaxed font-semibold">
-              Step into Himabindhu Eye Testing & Opticals for an unparalleled optical experience. 
-              Serving the Dharmavaram community with pride, our clinic features high-precision computerized eye examination labs combined with a beautifully curated gallery of international designer frames.
-            </p>
-            
-            <p className="text-slate-600 text-xs md:text-sm leading-relaxed font-semibold">
-              Under the veteran care of chief optometrist <strong>M. Nagaraja Achari</strong>, we perform meticulous diagnostic refractions to ensure your prescription is absolutely perfect. 
-              We don't just test your eyes; we craft a custom visual identity for you with our range of high-definition progressive lenses, computerised blue-light shields, and hand-selected luxury frames.
-            </p>
-
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center gap-3">
-                <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 shadow-sm">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <p className="text-xs font-bold text-slate-700">Meticulous computerised eye examinations using state-of-the-art diagnostic slit-lamps.</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-6 h-6 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center shrink-0 shadow-sm">
-                  <Glasses className="w-4 h-4" />
-                </div>
-                <p className="text-xs font-bold text-slate-700">A premium boutique of designer frames, durable double-rim layouts, and elegant shapes.</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-6 h-6 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 shadow-sm">
-                  <Sparkles className="w-4 h-4" />
-                </div>
-                <p className="text-xs font-bold text-slate-700">Personalized lens counseling to match your daily screen time, driving, and lifestyle needs.</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Carousel with flash animation */}
-          <div className="lg:col-span-6">
-            <div className="relative aspect-4/3 rounded-3xl overflow-hidden border border-slate-200/80 shadow-2xl bg-slate-950 group">
-              {/* Active Image (div with background image to completely prevent browser-injected Google Lens/Edit buttons) */}
-              <div
-                style={{
-                  backgroundImage: `url(${clinicImages[currentGalleryIdx].url})`
-                }}
-                role="img"
-                aria-label={clinicImages[currentGalleryIdx].caption}
-                className={`w-full h-full bg-cover bg-center transition-all duration-300 group-hover:scale-[1.03] pointer-events-none select-none ${
-                  isFlashing ? 'brightness-[2.2] scale-[0.995] filter contrast-[0.9]' : 'brightness-[1] scale-100 filter contrast-100'
-                }`}
-              />
-
-              {/* Camera Flash Overlay */}
-              <div
-                className={`absolute inset-0 bg-white pointer-events-none z-20 transition-opacity duration-300 ${
-                  isFlashing ? 'opacity-95' : 'opacity-0'
-                }`}
-              />
-
-              {/* Left Navigation Arrow */}
-              <button
-                onClick={handlePrevGallery}
-                className="absolute left-4 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-slate-900/60 backdrop-blur-md text-white border border-white/15 opacity-80 md:opacity-0 md:group-hover:opacity-100 transition-all duration-300 hover:scale-110 active:scale-95 shadow-lg flex items-center justify-center cursor-pointer"
-                aria-label="Previous image"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-
-              {/* Right Navigation Arrow */}
-              <button
-                onClick={handleNextGallery}
-                className="absolute right-4 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-slate-900/60 backdrop-blur-md text-white border border-white/15 opacity-80 md:opacity-0 md:group-hover:opacity-100 transition-all duration-300 hover:scale-110 active:scale-95 shadow-lg flex items-center justify-center cursor-pointer"
-                aria-label="Next image"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-
-              {/* Carousel Indicators & Captions */}
-              <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-slate-950 via-slate-900/60 to-transparent p-6 z-10 space-y-2">
-                <span className="px-2 py-0.5 bg-amber-500 text-slate-950 text-[9px] font-black uppercase tracking-wider rounded-full shadow-md">
-                  Clinic Showcase
-                </span>
-                <h4 className="text-sm md:text-base font-black text-white leading-tight mt-1">
-                  {clinicImages[currentGalleryIdx].caption}
-                </h4>
-                <div className="flex items-center gap-2 pt-2">
-                  {clinicImages.map((_, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => {
-                        if (isFlashing) return;
-                        setIsFlashing(true);
-                        setTimeout(() => {
-                          setCurrentGalleryIdx(idx);
-                        }, 250);
-                        setTimeout(() => {
-                          setIsFlashing(false);
-                        }, 500);
-                      }}
-                      className={`h-1.5 rounded-full transition-all duration-300 ${
-                        currentGalleryIdx === idx
-                          ? 'w-6 bg-amber-400'
-                          : 'w-1.5 bg-white/40 hover:bg-white/60'
-                      }`}
-                      aria-label={`Show slide ${idx + 1}`}
-                      style={{ cursor: 'pointer' }}
-                    />
                   ))}
                 </div>
-              </div>
+              )}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Luxury Frame Styles Showcase */}
-      <section id="designer-frames" className="scroll-mt-24 bg-[#060b18] text-white py-12 px-4 sm:py-24 sm:px-6 relative overflow-hidden">
-        {/* Ambient glow */}
-        <div className="absolute top-0 left-0 w-125 h-125 bg-amber-500/12 rounded-full filter blur-[130px] pointer-events-none animate-orb-float" />
-        <div className="absolute bottom-0 right-0 w-100 h-100 bg-teal-500/12 rounded-full filter blur-[130px] pointer-events-none animate-orb-float" style={{ animationDelay: '-5s' }} />
-
-        <div className="max-w-7xl mx-auto space-y-14 relative z-10">
-          {/* Header */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7 }}
-            className="text-center space-y-4"
-          >
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-amber-500/10 border border-amber-500/20 rounded-full text-[10px] font-black uppercase tracking-[0.2em] text-amber-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-              Premium Eyewear Collection
-            </span>
-            <h3 className="text-4xl md:text-5xl font-black uppercase font-serif tracking-wider bg-linear-to-r from-white via-amber-100 to-amber-300 bg-clip-text text-transparent">
-              Designer Frame Styles
-            </h3>
-            <p className="text-slate-400 text-sm max-w-2xl mx-auto leading-relaxed">
-              Discover our curated collection of international designer frames — crafted in premium titanium, gold-plated alloys, and hand-polished acetate.
-            </p>
-          </motion.div>
-
-          {/* Frames Grid */}
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={{ hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.07 } } }}
-            className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5"
-          >
-            {[
-              { id: 'rectangle', name: 'Rectangle Frames', tags: 'Modern • Professional • Everyday Wear', image: '/frames/rectangle.png' },
-              { id: 'round',     name: 'Round Frames',     tags: 'Classic • Vintage • Intellectual',      image: '/frames/round.png' },
-              { id: 'square',    name: 'Square Frames',    tags: 'Bold • Confident • Sharp',              image: '/frames/square.png' },
-              { id: 'cateye',    name: 'Cat-Eye Frames',   tags: 'Elegant • Fashion • Premium',           image: '/frames/cateye.png' },
-              { id: 'aviator',   name: 'Aviator Frames',   tags: 'Iconic • Stylish • Timeless',           image: '/frames/aviator.png' },
-              { id: 'geometric', name: 'Geometric Frames', tags: 'Trendy • Creative • Modern',            image: '/frames/geometric.png' },
-              { id: 'oversized', name: 'Oversized Frames', tags: 'Luxury • Statement • Fashion',          image: '/frames/oversized.png' },
-              { id: 'rimless',   name: 'Rimless Frames',   tags: 'Minimal • Lightweight • Executive',     image: '/frames/rimless.png' },
-            ].map((frame, idx) => (
-              <motion.div
-                key={idx}
-                variants={{
-                  hidden: { opacity: 0, y: 25 },
-                  visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 100, damping: 14 } }
-                }}
-                whileHover={{ y: -10, scale: 1.02, transition: { duration: 0.25 } }}
-                onClick={() => onSelectFrameType(frame.id)}
-                className="group relative rounded-3xl overflow-hidden glass-dark-card cursor-pointer"
+        {/* 10. TESTIMONIALS (Large Serif Quote Carousel) */}
+        <section className="py-16 md:py-28 px-5 sm:px-8 bg-[var(--sand)] border-b border-[var(--line)]">
+          <div className="max-w-3xl mx-auto text-center space-y-8 reveal-on-scroll">
+            <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--champagne)] font-medium">07 — Patient Stories</p>
+            <blockquote
+              className="text-2xl sm:text-3xl md:text-4xl font-normal text-[var(--ink)] leading-snug"
+              style={serifStyle}
+            >
+              {testimonials[testimonialIdx].quote}
+            </blockquote>
+            <div>
+              <p className="text-sm font-medium text-[var(--ink)]">{testimonials[testimonialIdx].author}</p>
+              <p className="text-xs text-[var(--muted)] mt-0.5">{testimonials[testimonialIdx].detail}</p>
+            </div>
+            <div className="flex items-center justify-center gap-4 pt-2">
+              <button
+                type="button"
+                onClick={() => setTestimonialIdx((prev) => (prev - 1 + testimonials.length) % testimonials.length)}
+                aria-label="Previous review"
+                className="w-11 h-11 rounded-full border border-[var(--line)] bg-white flex items-center justify-center hover:border-[var(--champagne)] cursor-pointer"
               >
-                {/* Single image — full bleed tall card */}
-                <div className="relative aspect-3/4 w-full overflow-hidden bg-white rounded-2xl">
-                  {/* Bottom fade overlay */}
-                  <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-900/10 to-transparent z-10 pointer-events-none" />
-                  {/* Gold top bar on hover */}
-                  <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-transparent via-amber-50 to-transparent z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  {/* Frame Styles image (div with background image to prevent browser-injected Google Lens/Edit buttons) */}
-                  <div
-                    style={{ 
-                      backgroundImage: `url(${frame.image})`,
-                      backgroundSize: 'contain',
-                      backgroundPosition: 'center',
-                      backgroundRepeat: 'no-repeat',
-                      backgroundOrigin: 'content-box'
-                    }}
-                    role="img"
-                    aria-label={frame.name}
-                    className="w-full h-full p-3 transform group-hover:scale-110 group-hover:-rotate-1 transition-transform duration-500 pointer-events-none select-none"
-                  />
-                  {/* View Collection badge */}
-                  <div className="absolute top-3 right-3 z-20 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0">
-                    <span className="px-2.5 py-1 bg-amber-500 text-slate-950 text-[9px] font-black uppercase tracking-wider rounded-full shadow-lg">
-                      View All →
-                    </span>
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Hima+Bindu+Eye+Testing+Center+Opticals+Dharmavaram"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.16em] text-[var(--navy)] border-b border-[var(--champagne)] pb-1"
+              >
+                Google Reviews <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setTestimonialIdx((prev) => (prev + 1) % testimonials.length)}
+                aria-label="Next review"
+                className="w-11 h-11 rounded-full border border-[var(--line)] bg-white flex items-center justify-center hover:border-[var(--champagne)] cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* 11. FAQ (Minimal Accordion with +/-) */}
+        <section className="py-16 md:py-28 px-5 sm:px-8 border-b border-[var(--line)]">
+          <div className="max-w-3xl mx-auto space-y-10">
+            <div className="text-center reveal-on-scroll">
+              <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--champagne)] font-medium">08 — Questions</p>
+              <h2 className="text-3xl sm:text-4xl font-normal text-[var(--ink)] mt-2" style={serifStyle}>
+                Frequently Asked
+              </h2>
+            </div>
+
+            <div className="divide-y divide-[var(--line)] border-t border-b border-[var(--line)]">
+              {faqs.map((f, idx) => {
+                const isOpen = openFaqIdx === idx;
+                return (
+                  <div key={f.q}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full py-5 text-left flex items-center justify-between gap-4 text-base font-medium text-[var(--ink)] cursor-pointer"
+                    >
+                      <span>{f.q}</span>
+                      {isOpen ? <Minus className="w-4 h-4 text-[var(--champagne)] shrink-0" /> : <Plus className="w-4 h-4 text-[var(--champagne)] shrink-0" />}
+                    </button>
+                    {isOpen && <p className="pb-5 text-sm text-[var(--muted)] leading-relaxed">{f.a}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* 12. VISIT US (Map, Address, Timings, Phone, WhatsApp, Enquiry) */}
+        <section id="visit" className="scroll-mt-20 py-16 md:py-28 px-5 sm:px-8 bg-[var(--sand)]">
+          <div className="max-w-[1280px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div className="lg:col-span-6 space-y-6">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--champagne)] font-medium">09 — Visit Us</p>
+                <h2 className="text-3xl sm:text-4xl font-normal text-[var(--ink)] mt-2" style={serifStyle}>
+                  Dharmavaram Clinic &amp; Boutique
+                </h2>
+                {customNotice && <p className="text-sm text-[var(--muted)] mt-2">{customNotice}</p>}
+              </div>
+
+              <div className="bg-[var(--ivory)] border border-[var(--line)] p-6 space-y-4 rounded-sm">
+                <div className="flex items-start gap-3">
+                  <MapPin className="w-4 h-4 text-[var(--champagne)] shrink-0 mt-1" />
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.16em] text-[var(--muted)]">Address</p>
+                    <p className="text-sm text-[var(--ink)] mt-0.5">[PLACEHOLDER: Street &amp; Landmark], Dharmavaram, Andhra Pradesh 515671</p>
                   </div>
                 </div>
-
-                {/* Text Overlay */}
-                <div className="absolute bottom-0 left-0 right-0 z-20 p-4 space-y-1">
-                  <p className="text-[9px] font-bold text-amber-400 uppercase tracking-[0.18em] leading-none">
-                    {frame.tags}
-                  </p>
-                  <h4 className="text-sm font-black text-white uppercase tracking-widest leading-tight group-hover:text-amber-300 transition-colors duration-200">
-                    {frame.name}
-                  </h4>
-                  {/* Animated underline */}
-                  <div className="h-0.5 bg-linear-to-r from-amber-500 to-transparent w-0 group-hover:w-full transition-all duration-400 rounded-full" />
+                <div className="flex items-start gap-3">
+                  <Clock className="w-4 h-4 text-[var(--champagne)] shrink-0 mt-1" />
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.16em] text-[var(--muted)]">Hours (Mon – Sat)</p>
+                    <p className="text-sm text-[var(--ink)] mt-0.5">Morning: {morningHours} • Evening: {eveningHours}</p>
+                  </div>
                 </div>
-              </motion.div>
-            ))}
-          </motion.div>
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <a
+                    href={`tel:+${CLINIC_PHONE_RAW}`}
+                    className="min-h-[44px] inline-flex items-center gap-2 px-5 rounded-full bg-[var(--cta)] text-white text-xs uppercase tracking-[0.15em] font-medium"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    Call {CLINIC_PHONE_DISPLAY}
+                  </a>
+                  <a
+                    href={CLINIC_WHATSAPP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] inline-flex items-center gap-2 px-5 rounded-full bg-[var(--cta)] text-white text-xs uppercase tracking-[0.15em] font-medium"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    WhatsApp Us
+                  </a>
+                </div>
+              </div>
+            </div>
 
-          {/* Bottom tagline */}
-          <motion.p
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.4, duration: 0.6 }}
-            className="text-center text-[11px] text-slate-500 uppercase tracking-[0.25em] font-semibold"
-          >
-            Visit our store to try on your perfect pair · Dharmavaram, Andhra Pradesh
-          </motion.p>
-        </div>
-      </section>
+            <div className="lg:col-span-6">
+              <div className="h-full min-h-[340px] border border-[var(--line)] rounded-sm overflow-hidden bg-white">
+                <iframe
+                  title="Hima Bindu Eye Testing Center & Opticals Dharmavaram Map"
+                  src="https://www.google.com/maps?q=Dharmavaram,Andhra+Pradesh&output=embed"
+                  className="w-full h-full min-h-[340px] border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
 
-      {/* Contact & Hours Section */}
-      <section id="timings" className="scroll-mt-24 max-w-5xl mx-auto py-10 px-4 sm:py-16 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 items-center">
-        <div className="space-y-6">
-          <h3 className="text-2xl font-black text-slate-900 uppercase font-serif">Consulting Schedule</h3>
-          
-          {/* DYNAMIC CLINIC STATUS INDICATOR */}
-          <div className={`p-4.5 rounded-2xl border flex flex-col gap-2.5 transition-all duration-300 ${
-            activeDisplayStatus === 'open' 
-              ? 'bg-emerald-50/60 border-emerald-200 text-emerald-800' 
-              : activeDisplayStatus === 'half-day'
-              ? 'bg-amber-50/60 border-amber-200 text-amber-800'
-              : 'bg-rose-50/60 border-rose-200 text-rose-800'
-          }`}>
-            <div className="flex items-center gap-2.5">
-              <span className={`w-3 h-3 rounded-full shrink-0 ${
-                activeDisplayStatus === 'open' 
-                  ? 'bg-emerald-500 animate-pulse' 
-                  : activeDisplayStatus === 'half-day'
-                  ? 'bg-amber-500'
-                  : 'bg-rose-500'
-              }`} />
-              <p className="font-extrabold text-xs uppercase tracking-wider">
-                Clinic Status: {
-                  activeDisplayStatus === 'open' 
-                    ? 'Fully Open (Active)' 
-                    : activeDisplayStatus === 'half-day'
-                    ? 'Half Working Day'
-                    : clinicStatus === 'closed'
-                    ? 'Holiday / Closed Today'
-                    : 'Closed Now (Outside Timings)'
-                }
+      {/* 13. DEEP NAVY FOOTER WITH CHAMPAGNE DIVIDER */}
+      <footer className="bg-[var(--navy-deep)] text-white/80 py-16 px-5 sm:px-8">
+        <div className="max-w-[1280px] mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-[var(--champagne)]/35">
+            <div className="space-y-3">
+              <span className="text-2xl text-white font-normal block" style={serifStyle}>
+                Hima Bindu
+              </span>
+              <p className="text-xs text-white/65 leading-relaxed">
+                Eye Testing Center &amp; Opticals, Dharmavaram. Calm, computerized eye care and curated spectacles.
               </p>
             </div>
-            
-            {customNotice ? (
-              <p className="text-xs font-semibold leading-relaxed border-t pt-2 border-current/10">
-                {customNotice}
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--champagne)] mb-3">Navigation</p>
+              <ul className="space-y-2 text-xs">
+                {navItems.map((n) => (
+                  <li key={n.id}>
+                    <button type="button" onClick={() => scrollTo(n.id)} className="hover:text-white transition cursor-pointer">
+                      {n.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--champagne)] mb-3">Services</p>
+              <ul className="space-y-2 text-xs">
+                {editorialServices.map((s) => (
+                  <li key={s.num}>{s.title}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="space-y-2 text-xs">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--champagne)] mb-3">Contact</p>
+              <p>Dharmavaram, Andhra Pradesh 515671</p>
+              <p>
+                <a href={`tel:+${CLINIC_PHONE_RAW}`} className="text-white hover:text-[var(--champagne)]">
+                  {CLINIC_PHONE_DISPLAY}
+                </a>
               </p>
-            ) : (
-              <p className="text-[11px] font-medium leading-relaxed border-t pt-2 border-current/10 opacity-85">
-                {activeDisplayStatus === 'open' 
-                  ? 'Visit during scheduled morning or evening slots. Standard consultation is active.' 
-                  : activeDisplayStatus === 'half-day'
-                  ? 'Please note that the clinic runs for a limited duration today.'
-                  : clinicStatus === 'closed'
-                  ? 'Clinic operations are suspended. Standard diagnostics resume tomorrow.'
-                  : 'Clinic is currently closed outside of scheduled consulting hours.'}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-3">
-            <div className="flex items-center gap-3 p-3.5 glass-card rounded-xl">
-              <Clock className="w-5 h-5 text-amber-700" />
-              <div className="text-xs">
-                <p className="font-bold text-slate-800">Morning Session</p>
-                <p className="text-slate-600 font-semibold">{morningHours}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 p-3.5 glass-card rounded-xl">
-              <Clock className="w-5 h-5 text-amber-700" />
-              <div className="text-xs">
-                <p className="font-bold text-slate-800">Evening Session</p>
-                <p className="text-slate-600 font-semibold">{eveningHours}</p>
-              </div>
             </div>
           </div>
-        </div>
-
-        <div className="glass-dark bg-slate-950/90 text-white p-6 md:p-8 rounded-3xl space-y-6 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-slate-800/20 rounded-full filter blur-xl"></div>
-          <h4 className="font-black text-sm uppercase tracking-wider border-b border-slate-850 pb-2">Hima Bindu Eye Testing Center & Opticals</h4>
-          <div className="space-y-4">
-            <div className="flex gap-3 text-xs">
-              <MapPin className="w-5 h-5 text-amber-400 shrink-0" />
-              <div>
-                <p className="font-bold text-white">Address:</p>
-                <p className="text-slate-400 mt-1 leading-normal">Dharmavaram, Andhra Pradesh, India</p>
-              </div>
-            </div>
-            <div className="flex gap-3 text-xs">
-              <Phone className="w-5 h-5 text-amber-400 shrink-0" />
-              <div>
-                <p className="font-bold text-white">Phone:</p>
-                <p className="text-slate-400 font-mono mt-1 text-xs">
-                  <a href="tel:+91XXXXXXXXXX" className="hover:text-amber-450 transition-colors">+91 XXXXXXXXXX</a>
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-3 text-xs">
-              <Clock className="w-5 h-5 text-amber-400 shrink-0" />
-              <div>
-                <p className="font-bold text-white">Timings:</p>
-                <p className="text-slate-400 mt-1 leading-normal">Monday - Saturday<br />9:00 AM - 8:00 PM</p>
-              </div>
-            </div>
-          </div>
-          <div className="pt-2 text-[10px] text-slate-500 font-mono uppercase">
-            © Himabindhu Eye Testing & Opticals. Quality Assured.
-          </div>
-        </div>
-      </section>
-
-      {/* Premium Footer */}
-      <footer className="bg-slate-950 text-white border-t border-slate-900 py-8 px-6 text-center">
-        <div className="max-w-5xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-medium text-slate-450">
-          <p>© 2026 Himabindhu Eye Testing & Opticals. All rights reserved.</p>
-          <div className="flex flex-wrap items-center justify-center gap-1.5 md:gap-2 text-[11px] text-slate-300 bg-slate-900/50 px-4 py-2 rounded-xl border border-slate-800/80">
-            <span>Developed by</span>
-            <span className="font-extrabold text-transparent bg-clip-text bg-linear-to-r from-amber-400 to-amber-200 uppercase tracking-wider">Shaivika Groups</span>
-            <span className="text-slate-700">•</span>
-            <a href="tel:8985541157" className="hover:text-amber-400 transition-colors font-mono font-bold">8985541157</a>
-            <span className="text-slate-700">•</span>
-            <a href="mailto:shaivikagroups@gmail.com" className="hover:text-amber-400 transition-colors">shaivikagroups@gmail.com</a>
+          <div className="pt-8 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-white/55">
+            <p>© {new Date().getFullYear()} Hima Bindu Eye Testing Center &amp; Opticals.</p>
+            <p>Developed by Shaivika Groups</p>
           </div>
         </div>
       </footer>
+
+      {/* Floating WhatsApp & Call Buttons (Mobile) */}
+      <div className="fixed bottom-4 right-4 z-40 flex flex-col gap-2.5 md:hidden">
+        <a
+          href={CLINIC_WHATSAPP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="WhatsApp Clinic"
+          className="w-12 h-12 rounded-full bg-[var(--cta)] text-white shadow-lg flex items-center justify-center"
+        >
+          <MessageCircle className="w-5 h-5" />
+        </a>
+        <a
+          href={`tel:+${CLINIC_PHONE_RAW}`}
+          aria-label="Call Clinic"
+          className="w-12 h-12 rounded-full bg-[var(--cta)] text-white shadow-lg flex items-center justify-center"
+        >
+          <Phone className="w-5 h-5" />
+        </a>
+      </div>
+
+      {/* Gallery Lightbox Modal */}
+      {lightboxItem && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setLightboxItem(null)}
+        >
+          <div className="max-w-3xl w-full bg-[var(--ivory)] rounded-sm overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--line)]">
+              <span className="text-xs uppercase tracking-[0.18em] text-[var(--ink)]">{lightboxItem.caption}</span>
+              <button type="button" onClick={() => setLightboxItem(null)} aria-label="Close lightbox" className="p-1 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <img src={lightboxItem.url} alt={lightboxItem.alt} className="w-full max-h-[75vh] object-contain bg-black" />
+          </div>
+        </div>
+      )}
+
+      {/* Patient Rx Modal */}
+      {selectedRx && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-sm shadow-2xl border border-[var(--line)] w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div className="bg-[var(--navy-deep)] text-white px-5 py-4 flex items-center justify-between">
+              <span className="text-xs uppercase tracking-[0.18em]">
+                Clinical Prescription • {selectedRx.prescriptionId}
+              </span>
+              <button type="button" onClick={() => setSelectedRx(null)} className="p-1 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 sm:p-6 overflow-y-auto">
+              <Suspense
+                fallback={
+                  <div className="py-12 text-center text-xs text-[var(--muted)]">
+                    Loading prescription preview...
+                  </div>
+                }
+              >
+                <LazyPrescriptionPDFViewerPanel prescription={selectedRx} hideWhatsApp={true} />
+              </Suspense>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

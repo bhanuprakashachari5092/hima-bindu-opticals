@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Prescription, PrescriptionPDFViewerPanel, EyePower } from '../components/PrescriptionPDF';
+import GlassLoader from '../components/GlassLoader';
 import { generateNextPrescriptionId } from '../utils/idGenerators';
 import { 
   History, 
@@ -551,10 +552,12 @@ export default function PatientHistory({ selectedRxFromOutside, clearOutsideSele
           </div>
 
           {loading ? (
-            <div className="py-12 text-center text-gray-405 flex flex-col items-center justify-center">
-              <Loader2 className="w-8 h-8 animate-spin text-slate-800 mb-2" />
-              <p className="text-xs">Fetching registered logs...</p>
-            </div>
+            <GlassLoader
+              variant="inline"
+              title="Fetching Registered Logs..."
+              subtitle="Loading patient diagnostic history"
+              rows={2}
+            />
           ) : userProfile?.role === 'patient' && !searchQuery.trim() ? (
             <div className="py-8 px-4 text-center text-gray-500 text-xs leading-relaxed bg-amber-50/20 rounded-xl border border-amber-200">
               <p className="font-bold text-slate-900 mb-1">Verify Your Identity</p>
