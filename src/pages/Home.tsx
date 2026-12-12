@@ -23,7 +23,7 @@ import {
   FileText,
   Loader2,
   ShieldAlert,
-  Check,
+  Download,
   ExternalLink
 } from 'lucide-react';
 
@@ -416,10 +416,13 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
             </button>
             <button
               type="button"
-              onClick={() => scrollTo('visit')}
+              onClick={() => {
+                scrollTo('hero-rx-bar');
+                setTimeout(() => document.getElementById('hero-rx-input')?.focus(), 350);
+              }}
               className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-5 rounded-full bg-[var(--navy)] hover:bg-[var(--navy-deep)] text-white text-xs uppercase tracking-[0.15em] font-medium transition cursor-pointer"
             >
-              Book Appointment
+              Find Rx
             </button>
             <button
               type="button"
@@ -466,10 +469,14 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
           <div className="flex flex-wrap gap-3 pt-6 border-t border-white/15">
             <button
               type="button"
-              onClick={() => scrollTo('visit')}
+              onClick={() => {
+                setMobileOverlayOpen(false);
+                scrollTo('hero-rx-bar');
+                setTimeout(() => document.getElementById('hero-rx-input')?.focus(), 350);
+              }}
               className="flex-1 min-h-[44px] rounded-full bg-[var(--champagne)] text-[var(--navy-deep)] text-xs uppercase tracking-[0.16em] font-semibold cursor-pointer"
             >
-              Book Appointment
+              Find Rx
             </button>
             <button
               type="button"
@@ -534,10 +541,11 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <button
                   type="button"
-                  onClick={() => scrollTo('visit')}
-                  className="min-h-[48px] px-7 rounded-full bg-[var(--navy)] hover:bg-blue-800 border border-white/25 text-white text-xs uppercase tracking-[0.16em] font-medium transition cursor-pointer"
+                  onClick={() => document.getElementById('hero-rx-input')?.focus()}
+                  className="min-h-[48px] px-7 rounded-full bg-[var(--navy)] hover:bg-blue-800 border border-white/25 text-white text-xs uppercase tracking-[0.16em] font-medium transition cursor-pointer flex items-center gap-2"
                 >
-                  Book Eye Test
+                  <Search className="w-4 h-4" />
+                  Find My Prescription
                 </button>
                 <button
                   type="button"
@@ -549,96 +557,71 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
               </div>
             </div>
 
-            {/* Slim Apart-Hotel Style Booking Bar */}
-            <div className="bg-[var(--ivory)] text-[var(--ink)] rounded-sm border border-[var(--line)] shadow-xl p-4 sm:p-5">
-              {bookConfirmed ? (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-1">
-                  <div className="flex items-center gap-3">
-                    <span className="w-8 h-8 rounded-full bg-green-100 text-[var(--cta)] flex items-center justify-center">
-                      <Check className="w-4 h-4" />
-                    </span>
-                    <p className="text-sm">
-                      Thank you, <strong>{bookName}</strong>. Your request for <strong>{bookService}</strong>
-                      {bookDate ? ` on ${bookDate}` : ''} is noted. We will reach out on <strong>{bookPhone}</strong>.
-                    </p>
+            {/* Prescription Search & Download Bar */}
+            <div id="hero-rx-bar" className="bg-[var(--ivory)] text-[var(--ink)] rounded-sm border border-[var(--line)] shadow-xl p-4 sm:p-5 space-y-4">
+              <form onSubmit={handlePatientSearch} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                <div className="md:col-span-9">
+                  <label htmlFor="hero-rx-input" className="block text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] mb-1">
+                    Patient Prescription &amp; Spectacles Status — Search &amp; Download PDF
+                  </label>
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="hero-rx-input"
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Enter Patient ID (e.g. HB-2026-1001) or 10-digit Mobile Number..."
+                      className="w-full min-h-[46px] pl-10 pr-4 bg-white border border-[var(--line)] rounded-sm text-sm focus:outline-none focus:border-[var(--champagne)]"
+                    />
                   </div>
+                </div>
+                <div className="md:col-span-3">
                   <button
-                    type="button"
-                    onClick={() => setBookConfirmed(false)}
-                    className="text-xs uppercase tracking-[0.16em] text-[var(--navy)] font-semibold cursor-pointer"
+                    type="submit"
+                    disabled={searching}
+                    className="w-full min-h-[46px] rounded-full bg-[var(--navy)] hover:bg-[var(--navy-deep)] text-white text-xs uppercase tracking-[0.16em] font-medium transition cursor-pointer flex items-center justify-center gap-2"
                   >
-                    Modify
+                    {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                    Search &amp; Download
                   </button>
                 </div>
-              ) : (
-                <form onSubmit={handleBookingSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-                  <div className="lg:col-span-3">
-                    <label htmlFor="hero-name" className="block text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] mb-1">
-                      Patient Name
-                    </label>
-                    <input
-                      id="hero-name"
-                      type="text"
-                      required
-                      value={bookName}
-                      onChange={(e) => setBookName(e.target.value)}
-                      placeholder="Full name"
-                      className="w-full min-h-[44px] px-3 bg-white border border-[var(--line)] rounded-sm text-sm focus:outline-none focus:border-[var(--champagne)]"
-                    />
-                  </div>
-                  <div className="lg:col-span-2">
-                    <label htmlFor="hero-phone" className="block text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] mb-1">
-                      Phone
-                    </label>
-                    <input
-                      id="hero-phone"
-                      type="tel"
-                      required
-                      value={bookPhone}
-                      onChange={(e) => setBookPhone(e.target.value)}
-                      placeholder="10-digit mobile"
-                      className="w-full min-h-[44px] px-3 bg-white border border-[var(--line)] rounded-sm text-sm focus:outline-none focus:border-[var(--champagne)]"
-                    />
-                  </div>
-                  <div className="lg:col-span-3">
-                    <label htmlFor="hero-service" className="block text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] mb-1">
-                      Service
-                    </label>
-                    <select
-                      id="hero-service"
-                      value={bookService}
-                      onChange={(e) => setBookService(e.target.value)}
-                      className="w-full min-h-[44px] px-3 bg-white border border-[var(--line)] rounded-sm text-sm focus:outline-none focus:border-[var(--champagne)]"
+              </form>
+
+              {searchError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2 rounded-sm">
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  {searchError}
+                </div>
+              )}
+
+              {searched && searchResults.length > 0 && (
+                <div className="space-y-2 pt-1 max-h-60 overflow-y-auto">
+                  {searchResults.map((rx) => (
+                    <div
+                      key={rx.prescriptionId}
+                      className="p-3.5 border border-[var(--line)] hover:border-[var(--champagne)] bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-sm"
                     >
-                      {editorialServices.map((s) => (
-                        <option key={s.num} value={s.title}>
-                          {s.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="lg:col-span-2">
-                    <label htmlFor="hero-date" className="block text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] mb-1">
-                      Preferred Date
-                    </label>
-                    <input
-                      id="hero-date"
-                      type="date"
-                      value={bookDate}
-                      onChange={(e) => setBookDate(e.target.value)}
-                      className="w-full min-h-[44px] px-3 bg-white border border-[var(--line)] rounded-sm text-sm focus:outline-none focus:border-[var(--champagne)]"
-                    />
-                  </div>
-                  <div className="lg:col-span-2">
-                    <button
-                      type="submit"
-                      className="w-full min-h-[44px] rounded-full bg-[var(--navy)] hover:bg-[var(--navy-deep)] text-white text-xs uppercase tracking-[0.16em] font-medium transition cursor-pointer"
-                    >
-                      Book Now
-                    </button>
-                  </div>
-                  {bookError && <p className="sm:col-span-2 lg:col-span-12 text-xs text-rose-700">{bookError}</p>}
-                </form>
+                      <div>
+                        <p className="text-sm font-medium text-[var(--ink)]">
+                          {rx.patientName}{' '}
+                          <span className="font-mono text-xs text-[var(--muted)]">({rx.patientId})</span>
+                        </p>
+                        <p className="text-xs text-[var(--muted)] mt-0.5">
+                          Exam Date: {rx.date} • Status: <strong>{rx.orderStatus || 'Checked'}</strong>
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedRx(rx)}
+                        className="min-h-[40px] px-4 rounded-full bg-[var(--navy)] hover:bg-[var(--navy-deep)] text-white text-xs uppercase tracking-[0.14em] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        View &amp; Download PDF
+                      </button>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>
@@ -679,6 +662,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
                   src="/clinic_slit_lamp_2.jpg"
                   alt="Calm clinical eye examination room — Replace with clinic photo if needed"
                   loading="lazy"
+                    decoding="async"
                   className="w-full h-80 sm:h-96 object-cover hover:scale-[1.03] transition-transform duration-700"
                 />
               </div>
@@ -788,6 +772,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
                     src={item.image}
                     alt={`${item.title} eyewear at Hima Bindu Opticals Dharmavaram`}
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   />
                   <div
@@ -851,6 +836,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
                   src="/clinic_interior.jpg"
                   alt="Hima Bindu Opticals interior — Replace with clinic photo if needed"
                   loading="lazy"
+                    decoding="async"
                   className="w-full h-[460px] object-cover"
                 />
               </div>
@@ -909,6 +895,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
                   src="/doctor_1.jpg"
                   alt="[PLACEHOLDER: Optometrist portrait — Replace with clinic photo]"
                   loading="lazy"
+                    decoding="async"
                   className="w-full h-96 object-cover"
                 />
               </div>
@@ -955,6 +942,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
                         src={g.url}
                         alt={g.alt}
                         loading="lazy"
+                    decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                       />
                     </div>
@@ -1150,6 +1138,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
                   src="https://www.google.com/maps?q=Dharmavaram,Andhra+Pradesh&output=embed"
                   className="w-full h-full min-h-[340px] border-0"
                   loading="lazy"
+                    decoding="async"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
               </div>
