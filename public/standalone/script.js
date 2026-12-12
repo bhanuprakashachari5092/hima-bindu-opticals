@@ -22,14 +22,12 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   window.addEventListener('scroll', onScroll, { passive: true });
 
-  // 2. Hero Video: Disable on mobile, slow networks, or prefers-reduced-motion
+  // 2. Hero Video: Play smoothly on both mobile and desktop (respecting prefers-reduced-motion)
   const heroVideo = document.getElementById('hero-video');
   const videoToggleBtn = document.getElementById('video-toggle');
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const conn = navigator.connection;
-  const isSlow = conn ? Boolean(conn.saveData || conn.effectiveType === '2g') : false;
 
-  if (heroVideo && (prefersReduced || window.innerWidth < 768 || isSlow)) {
+  if (heroVideo && prefersReduced) {
     heroVideo.remove();
     if (videoToggleBtn) videoToggleBtn.style.display = 'none';
   } else if (heroVideo && videoToggleBtn) {

@@ -155,8 +155,9 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
   const [isVideoPaused, setIsVideoPaused] = useState(false);
 
   // Clinic schedule
-  const [morningHours, setMorningHours] = useState('[PLACEHOLDER: 9:00 AM – 2:00 PM]');
-  const [eveningHours, setEveningHours] = useState('[PLACEHOLDER: 4:00 PM – 9:00 PM]');
+  const [morningHours, setMorningHours] = useState('9:00 AM – 2:00 PM');
+  const [eveningHours, setEveningHours] = useState('4:00 PM – 9:00 PM');
+  const [clinicStatus, setClinicStatus] = useState<'open' | 'half-day' | 'closed'>('open');
   const [customNotice, setCustomNotice] = useState('');
 
   // Hero Booking Bar + Visit Us Enquiry Form
@@ -176,13 +177,10 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
   const [selectedRx, setSelectedRx] = useState<Prescription | null>(null);
   const [cachedRecords, setCachedRecords] = useState<Prescription[] | null>(null);
 
-  // Evaluate hero video rules (desktop + fast network + no reduced motion)
+  // Enable smooth hero video on both mobile and desktop (respecting prefers-reduced-motion)
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isDesktop = window.innerWidth >= 768;
-    const conn = (navigator as any).connection;
-    const isSlow = conn ? Boolean(conn.saveData || conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g') : false;
-    setAllowVideo(!prefersReduced && isDesktop && !isSlow);
+    setAllowVideo(!prefersReduced);
   }, []);
 
   // Load clinic schedule from AdminSettings localStorage
@@ -194,6 +192,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
           const parsed = JSON.parse(saved);
           if (parsed.morningHours) setMorningHours(parsed.morningHours);
           if (parsed.eveningHours) setEveningHours(parsed.eveningHours);
+          if (parsed.status) setClinicStatus(parsed.status);
           if (parsed.customNotice !== undefined) setCustomNotice(parsed.customNotice);
         } catch {
           // ignore
@@ -282,6 +281,36 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
     fetchAll();
   }, []);
 
+  // Dynamic live search as user types in #prescription-finder
+  useEffect(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) {
+      setSearchResults([]);
+      setSearched(false);
+      setSearchError(null);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      const records: Prescription[] =
+        cachedRecords || JSON.parse(localStorage.getItem('hb_demo_prescriptions') || '[]');
+      const cleanDigits = q.replace(/\D/g, '');
+      const filtered = records.filter(
+        (rx) =>
+          (rx.patientId && String(rx.patientId).toLowerCase().includes(q)) ||
+          (cleanDigits.length >= 3 && rx.mobile && String(rx.mobile).replace(/\D/g, '').includes(cleanDigits)) ||
+          (rx.patientName && String(rx.patientName).toLowerCase().includes(q))
+      );
+      setSearchResults(filtered);
+      setSearched(true);
+      setSearchError(
+        filtered.length === 0 ? 'No matching clinical records found. Check Patient ID or mobile number.' : null
+      );
+    }, 220);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, cachedRecords]);
+
   const toggleVideo = () => {
     if (!videoRef.current) return;
     if (videoRef.current.paused) {
@@ -313,7 +342,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
     setBookConfirmed(true);
   };
 
-  const handlePatientSearch = (e: React.FormEvent) => {
+  const handlePatientSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     const q = searchQuery.trim().toLowerCase();
     if (!q) {
@@ -323,11 +352,52 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
     setSearching(true);
     setSearchError(null);
     setSearched(true);
-    const records: Prescription[] = cachedRecords || JSON.parse(localStorage.getItem('hb_demo_prescriptions') || '[]');
+
+    let records: Prescription[] = cachedRecords || [];
+    if (!cachedRecords) {
+      try {
+        const res = await fetch('https://script.google.com/macros/s/AKfycbwin877dfuTnQuvzaSifRtDBtkqbsUG7ULF2RxwJH9-t65AUOC9QAs_quXTgPdmncJW/exec');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            records = data.map((item: any) => ({
+              prescriptionId: item['Prescription ID'] || item.PrescriptionID || item.prescriptionId || '',
+              patientId: item['Patient ID'] || item.PatientID || item.patientId || '',
+              patientName: item['Patient Name'] || item.PatientName || item.patientName || item.name || '',
+              mobile: String(item['Mobile'] || item.mobile || ''),
+              age: Number(item['Age'] || item.age || 0),
+              gender: item['Gender'] || item.gender || 'Male',
+              date: (item['Date'] || item.date || '').split('T')[0],
+              pd: String(item['PD'] || item.pd || ''),
+              advice: item['Advice'] || item.advice ? String(item['Advice'] || item.advice).split(',').map((s: string) => s.trim()) : [],
+              notes: item['Notes'] || item.notes || '',
+              frameName: item['FrameName'] || item['Frame Name'] || item.frameName || '',
+              lensType: item['LensType'] || item['Lens Type'] || item.lensType || '',
+              orderStatus: item['DeliveryStatus'] || item['Delivery Status'] || item.orderStatus || '',
+              rightEyeData: {
+                distance: { sph: String(item['RE SPH'] || item.RESPH || ''), cyl: String(item['RE CYL'] || item.RECYL || ''), axis: String(item['RE AXIS'] || item.REAXIS || ''), vision: item['RE Vision'] || item.REVision || '' },
+                near: { sph: '', cyl: '', axis: '', vision: item['RE Near Vision'] || item.RENearVision || '' },
+                add: String(item['RE Add'] || item.REAdd || '')
+              },
+              leftEyeData: {
+                distance: { sph: String(item['LE SPH'] || item.LESPH || ''), cyl: String(item['LE CYL'] || item.LECYL || ''), axis: String(item['LE AXIS'] || item.LEAXIS || ''), vision: item['LE Vision'] || item.LEVision || '' },
+                near: { sph: '', cyl: '', axis: '', vision: item['LE Near Vision'] || item.LENearVision || '' },
+                add: String(item['LE Add'] || item.LEAdd || '')
+              }
+            }));
+            setCachedRecords(records);
+          }
+        }
+      } catch {
+        records = JSON.parse(localStorage.getItem('hb_demo_prescriptions') || '[]');
+      }
+    }
+
+    const cleanDigits = q.replace(/\D/g, '');
     const filtered = records.filter(
       (rx) =>
         (rx.patientId && String(rx.patientId).toLowerCase().includes(q)) ||
-        (rx.mobile && String(rx.mobile).replace(/\D/g, '').includes(q.replace(/\D/g, ''))) ||
+        (cleanDigits.length >= 3 && rx.mobile && String(rx.mobile).replace(/\D/g, '').includes(cleanDigits)) ||
         (rx.patientName && String(rx.patientName).toLowerCase().includes(q))
     );
     setSearchResults(filtered);
@@ -351,48 +421,117 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
       className="min-h-screen bg-[var(--ivory)] text-[var(--ink)] selection:bg-[var(--navy)] selection:text-white"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
+      {/* Live Working Hours Marquee Bar (Left-to-Right, Synced with Admin Panel) */}
+      <div
+        role="region"
+        aria-label="Clinic Working Hours and Status"
+        className="fixed top-0 left-0 right-0 z-50 h-9 bg-[var(--navy-deep)] text-white/90 border-b border-[var(--champagne)]/35 overflow-hidden flex items-center"
+      >
+        <div className="animate-marquee-ltr flex items-center whitespace-nowrap text-[11px] tracking-[0.12em] font-medium">
+          {[0, 1].map((dup) => (
+            <div key={dup} className="flex items-center gap-8 px-4 shrink-0">
+              <span className="inline-flex items-center gap-2 font-semibold text-white">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    clinicStatus === 'open'
+                      ? 'bg-emerald-400 animate-pulse'
+                      : clinicStatus === 'half-day'
+                      ? 'bg-amber-400'
+                      : 'bg-rose-400'
+                  }`}
+                />
+                {clinicStatus === 'open'
+                  ? 'CLINIC OPEN TODAY'
+                  : clinicStatus === 'half-day'
+                  ? 'HALF WORKING DAY TODAY'
+                  : 'CLINIC CLOSED TODAY'}
+              </span>
+              <span className="text-[var(--champagne)]">•</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-[var(--champagne)]" />
+                Morning: <strong className="text-white font-semibold">{morningHours}</strong>
+              </span>
+              <span className="text-[var(--champagne)]">•</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-[var(--champagne)]" />
+                Evening: <strong className="text-white font-semibold">{eveningHours}</strong>
+              </span>
+              <span className="text-[var(--champagne)]">•</span>
+              <span>Hima Bindu Eye Testing Center &amp; Opticals — Dharmavaram</span>
+              {customNotice && (
+                <>
+                  <span className="text-[var(--champagne)]">•</span>
+                  <span className="text-amber-200 font-semibold">{customNotice}</span>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* 1. Minimal Transparent-to-Ivory Navbar */}
       <header
-        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-400 ${
+        className={`fixed top-9 left-0 right-0 z-40 transition-all duration-400 ${
           isScrolled
             ? 'bg-[var(--ivory)]/95 backdrop-blur-md border-b border-[var(--line)] text-[var(--ink)]'
             : 'bg-transparent text-white'
         }`}
       >
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 h-20 flex items-center justify-between gap-6">
-          {/* Logo Left */}
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-20 flex items-center justify-between gap-3">
+          {/* Highlighted Brand Left */}
           <a
             href="#hero"
             onClick={(e) => {
               e.preventDefault();
               scrollTo('hero');
             }}
-            className="flex items-center gap-3 shrink-0"
+            className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0 lg:flex-initial group"
           >
-            <img
-              src="/hima-logo.png"
-              alt="Hima Bindu Eye Testing Center & Opticals"
-              className="w-9 h-9 object-contain rounded-sm bg-[var(--navy-deep)] p-1"
-            />
-            <div>
-              <span className="block text-lg tracking-tight font-medium leading-none" style={serifStyle}>
-                Hima Bindu
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[var(--navy-deep)] border border-[var(--champagne)]/60 p-1.5 flex items-center justify-center shadow-md group-hover:border-[var(--champagne)] transition shrink-0">
+              <img
+                src="/hima-logo.png"
+                alt="Hima Bindu Eye Testing Center & Opticals"
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <div className="min-w-0">
+              <span
+                className={`block text-base sm:text-xl font-semibold tracking-tight leading-none truncate ${
+                  isScrolled ? 'text-[var(--navy-deep)]' : 'text-white'
+                }`}
+                style={serifStyle}
+              >
+                Hima Bindu{' '}
+                <span className="text-[var(--champagne)]">Opticals</span>
               </span>
-              <span className={`block text-[9px] uppercase tracking-[0.22em] mt-1 ${isScrolled ? 'text-[var(--muted)]' : 'text-white/75'}`}>
-                Opticals &amp; Eye Care
+              <span
+                className={`block text-[8.5px] sm:text-[9px] uppercase tracking-[0.16em] sm:tracking-[0.2em] font-semibold mt-1 truncate ${
+                  isScrolled ? 'text-[var(--muted)]' : 'text-sky-100/85'
+                }`}
+              >
+                Eye Testing Center • Dharmavaram
               </span>
             </div>
           </a>
 
-          {/* Links Centre */}
-          <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-7">
+          {/* Spacious Centered Navigation Pill */}
+          <nav
+            aria-label="Primary Navigation"
+            className={`hidden lg:flex items-center gap-1 px-2 py-1 rounded-full border transition-colors ${
+              isScrolled
+                ? 'bg-white/85 border-[var(--line)] shadow-2xs'
+                : 'bg-white/10 backdrop-blur-md border-white/15'
+            }`}
+          >
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => scrollTo(item.id)}
-                className={`text-xs uppercase tracking-[0.18em] font-medium pb-1 border-b border-transparent hover:border-[var(--champagne)] transition cursor-pointer ${
-                  isScrolled ? 'text-[var(--ink)]' : 'text-white/90 hover:text-white'
+                className={`px-3 py-1.5 rounded-full text-[11px] uppercase tracking-[0.14em] font-medium transition cursor-pointer whitespace-nowrap ${
+                  isScrolled
+                    ? 'text-[var(--ink)] hover:bg-[var(--sand)] hover:text-[var(--navy)]'
+                    : 'text-white/90 hover:bg-white/15 hover:text-white'
                 }`}
               >
                 {item.label}
@@ -400,15 +539,15 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
             ))}
           </nav>
 
-          {/* Right CTA + Staff Portal + Mobile Menu */}
-          <div className="flex items-center gap-3">
+          {/* Right Actions */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onNavigateToLogin}
-              className={`hidden sm:inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] font-medium px-3 py-2 rounded-sm border transition cursor-pointer ${
+              className={`hidden sm:inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] font-medium px-3.5 py-2 rounded-full border transition cursor-pointer whitespace-nowrap ${
                 isScrolled
-                  ? 'border-[var(--line)] text-[var(--muted)] hover:text-[var(--ink)]'
-                  : 'border-white/25 text-white/85 hover:text-white'
+                  ? 'border-[var(--line)] bg-white text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--champagne)]'
+                  : 'border-white/25 bg-white/10 text-white/90 hover:bg-white/20 hover:text-white'
               }`}
             >
               <Lock className="w-3 h-3" />
@@ -416,20 +555,19 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
             </button>
             <button
               type="button"
-              onClick={() => {
-                scrollTo('hero-rx-bar');
-                setTimeout(() => document.getElementById('hero-rx-input')?.focus(), 350);
-              }}
-              className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-5 rounded-full bg-[var(--navy)] hover:bg-[var(--navy-deep)] text-white text-xs uppercase tracking-[0.15em] font-medium transition cursor-pointer"
+              onClick={() => scrollTo('prescription-finder')}
+              className="hidden sm:inline-flex items-center justify-center min-h-[38px] px-4.5 py-2 rounded-full bg-[var(--navy)] hover:bg-[var(--navy-deep)] border border-white/20 text-white text-[11px] uppercase tracking-[0.14em] font-semibold shadow-sm transition cursor-pointer whitespace-nowrap"
             >
               Find Rx
             </button>
             <button
               type="button"
               onClick={() => setMobileOverlayOpen(true)}
-              aria-label="Open full-screen navigation menu"
-              className={`lg:hidden p-2.5 rounded-sm border cursor-pointer ${
-                isScrolled ? 'border-[var(--line)] text-[var(--ink)]' : 'border-white/25 text-white'
+              aria-label="Open navigation menu"
+              className={`lg:hidden w-10 h-10 rounded-full border flex items-center justify-center shadow-md transition cursor-pointer shrink-0 ${
+                isScrolled
+                  ? 'bg-[var(--navy)] border-[var(--navy)] text-white hover:bg-[var(--navy-deep)]'
+                  : 'bg-[var(--navy-deep)]/85 backdrop-blur-md border-white/35 text-white hover:bg-[var(--navy)]'
               }`}
             >
               <Menu className="w-5 h-5" />
@@ -469,11 +607,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
           <div className="flex flex-wrap gap-3 pt-6 border-t border-white/15">
             <button
               type="button"
-              onClick={() => {
-                setMobileOverlayOpen(false);
-                scrollTo('hero-rx-bar');
-                setTimeout(() => document.getElementById('hero-rx-input')?.focus(), 350);
-              }}
+              onClick={() => scrollTo('prescription-finder')}
               className="flex-1 min-h-[44px] rounded-full bg-[var(--champagne)] text-[var(--navy-deep)] text-xs uppercase tracking-[0.16em] font-semibold cursor-pointer"
             >
               Find Rx
@@ -493,15 +627,15 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
       )}
 
       <main>
-        {/* 2. CINEMATIC VIDEO HERO WITH HOTEL-STYLE BOOKING BAR */}
+        {/* 2. CINEMATIC VIDEO HERO */}
         <section
           id="hero"
-          className="relative min-h-screen flex flex-col justify-end pb-8 sm:pb-12 pt-32 px-5 sm:px-8 overflow-hidden bg-[var(--navy-deep)] text-white"
+          className="relative min-h-[90vh] sm:min-h-screen flex flex-col justify-center pb-14 pt-28 px-5 sm:px-8 overflow-hidden bg-[var(--navy-deep)] text-white"
         >
           <img
             src="/eye_testing_bg.png"
             alt="Hima Bindu Eye Testing Center & Opticals boutique interior — Replace with clinic photo if needed"
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover scale-[1.16] origin-top-left"
           />
           {allowVideo && (
             <video
@@ -510,9 +644,9 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
               muted
               loop
               playsInline
-              preload="metadata"
+              preload="auto"
               poster="/eye_testing_bg.png"
-              className="absolute inset-0 w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-cover scale-[1.16] origin-top-left will-change-transform transform-gpu"
             >
               <source src="/eye_testing_video.mp4" type="video/mp4" />
             </video>
@@ -524,7 +658,7 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
             }}
           />
 
-          <div className="relative z-10 max-w-[1280px] mx-auto w-full space-y-10">
+          <div className="relative z-10 max-w-[1280px] mx-auto w-full">
             <div className="max-w-3xl space-y-5">
               <p className="text-[11px] uppercase tracking-[0.26em] text-[var(--champagne)] font-medium">
                 Eye Testing Centre &amp; Opticals, Dharmavaram
@@ -541,11 +675,11 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <button
                   type="button"
-                  onClick={() => document.getElementById('hero-rx-input')?.focus()}
+                  onClick={() => scrollTo('services')}
                   className="min-h-[48px] px-7 rounded-full bg-[var(--navy)] hover:bg-blue-800 border border-white/25 text-white text-xs uppercase tracking-[0.16em] font-medium transition cursor-pointer flex items-center gap-2"
                 >
-                  <Search className="w-4 h-4" />
-                  Find My Prescription
+                  Explore Services
+                  <ArrowRight className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
@@ -555,74 +689,6 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
                   Explore Eyewear
                 </button>
               </div>
-            </div>
-
-            {/* Prescription Search & Download Bar */}
-            <div id="hero-rx-bar" className="bg-[var(--ivory)] text-[var(--ink)] rounded-sm border border-[var(--line)] shadow-xl p-4 sm:p-5 space-y-4">
-              <form onSubmit={handlePatientSearch} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                <div className="md:col-span-9">
-                  <label htmlFor="hero-rx-input" className="block text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] mb-1">
-                    Patient Prescription &amp; Spectacles Status — Search &amp; Download PDF
-                  </label>
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="hero-rx-input"
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Enter Patient ID (e.g. HB-2026-1001) or 10-digit Mobile Number..."
-                      className="w-full min-h-[46px] pl-10 pr-4 bg-white border border-[var(--line)] rounded-sm text-sm focus:outline-none focus:border-[var(--champagne)]"
-                    />
-                  </div>
-                </div>
-                <div className="md:col-span-3">
-                  <button
-                    type="submit"
-                    disabled={searching}
-                    className="w-full min-h-[46px] rounded-full bg-[var(--navy)] hover:bg-[var(--navy-deep)] text-white text-xs uppercase tracking-[0.16em] font-medium transition cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                    Search &amp; Download
-                  </button>
-                </div>
-              </form>
-
-              {searchError && (
-                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2 rounded-sm">
-                  <ShieldAlert className="w-4 h-4 shrink-0" />
-                  {searchError}
-                </div>
-              )}
-
-              {searched && searchResults.length > 0 && (
-                <div className="space-y-2 pt-1 max-h-60 overflow-y-auto">
-                  {searchResults.map((rx) => (
-                    <div
-                      key={rx.prescriptionId}
-                      className="p-3.5 border border-[var(--line)] hover:border-[var(--champagne)] bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-sm"
-                    >
-                      <div>
-                        <p className="text-sm font-medium text-[var(--ink)]">
-                          {rx.patientName}{' '}
-                          <span className="font-mono text-xs text-[var(--muted)]">({rx.patientId})</span>
-                        </p>
-                        <p className="text-xs text-[var(--muted)] mt-0.5">
-                          Exam Date: {rx.date} • Status: <strong>{rx.orderStatus || 'Checked'}</strong>
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedRx(rx)}
-                        className="min-h-[40px] px-4 rounded-full bg-[var(--navy)] hover:bg-[var(--navy-deep)] text-white text-xs uppercase tracking-[0.14em] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        View &amp; Download PDF
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           </div>
 
@@ -987,19 +1053,42 @@ export default function Home({ onNavigateToLogin, onSelectFrameType }: HomeProps
                 </div>
               )}
               {searched && searchResults.length > 0 && (
-                <div className="space-y-2 pt-2">
+                <div className="space-y-2.5 pt-2 max-h-72 overflow-y-auto">
                   {searchResults.map((rx) => (
                     <button
                       key={rx.prescriptionId}
                       type="button"
                       onClick={() => setSelectedRx(rx)}
-                      className="w-full p-3.5 border border-[var(--line)] hover:border-[var(--champagne)] bg-[var(--ivory)] flex items-center justify-between text-left cursor-pointer"
+                      className="w-full p-4 border border-[var(--line)] hover:border-[var(--champagne)] bg-[var(--ivory)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left cursor-pointer rounded-sm transition"
                     >
-                      <div>
-                        <p className="text-sm font-medium">{rx.patientName} ({rx.patientId})</p>
-                        <p className="text-xs text-[var(--muted)]">{rx.date} • {rx.orderStatus || 'Checked'}</p>
+                      <div className="space-y-1">
+                        <p className="text-sm font-semibold text-[var(--ink)]">
+                          {rx.patientName}{' '}
+                          <span className="font-mono text-xs text-[var(--muted)]">({rx.patientId})</span>
+                        </p>
+                        <p className="text-xs text-[var(--muted)]">
+                          Date: {rx.date} • Mobile: {rx.mobile}
+                        </p>
+                        <div className="pt-0.5">
+                          {rx.orderStatus === 'Ready' ? (
+                            <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold uppercase tracking-wider">
+                              Specs Ready
+                            </span>
+                          ) : rx.orderStatus === 'Crafting' || rx.orderStatus === 'Pending' || rx.frameName || rx.lensType ? (
+                            <span className="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold uppercase tracking-wider">
+                              Crafting
+                            </span>
+                          ) : (
+                            <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-semibold uppercase tracking-wider">
+                              Checked
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <span className="text-xs uppercase tracking-wider text-[var(--navy)]">View Rx →</span>
+                      <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--navy)] text-white text-xs uppercase tracking-wider font-medium shrink-0 w-fit">
+                        <Download className="w-3.5 h-3.5" />
+                        View &amp; Download
+                      </span>
                     </button>
                   ))}
                 </div>
